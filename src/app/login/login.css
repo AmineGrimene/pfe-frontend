@@ -1,0 +1,40 @@
+﻿:host { display: block; }
+.login-page { min-height: 100svh; position: relative; overflow: hidden; background: radial-gradient(ellipse at 48% 45%, #fff 0%, #fbfbfd 80%); }
+.login-page::before, .login-page::after { content: ''; position: absolute; border-radius: 50%; pointer-events: none; }
+.login-page::before { width: 540px; height: 540px; top: -365px; left: -365px; background: linear-gradient(135deg, #ffe3e9, #ffb9c8); }
+.login-page::after { width: 1100px; height: 900px; right: -700px; bottom: -660px; background: linear-gradient(130deg, #ffabbc, #ff446b); transform: rotate(-25deg); }
+.layout { position: relative; z-index: 1; max-width: 1510px; min-height: 100svh; margin: auto; padding: clamp(16px, 4svh, 60px) 40px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 26px; align-items: center; }
+.brand { grid-column: 1 / -1; display: flex; align-items: center; gap: 42px; margin: 0 0 clamp(16px, 3svh, 43px) 60px; }
+.wordmark { display: flex; align-items: center; gap: 18px; }
+.wordmark img { width: clamp(48px, 9svh, 92px); height: auto; mix-blend-mode: multiply; }
+.wordmark span { font-size: clamp(30px, 5svh, 46px); font-weight: 650; letter-spacing: -2px; color: #28313b; }
+.product { border-left: 2px solid #d0d1d9; padding-left: 42px; display: flex; flex-direction: column; }
+.product strong { font-size: clamp(26px, 4svh, 38px); line-height: 1.1; color: #ff2453; }
+.product span { font-size: clamp(16px, 2.5svh, 23px); color: #485060; }
+.login-card { padding: clamp(22px, 4svh, 47px) clamp(28px, 4vw, 65px); border-radius: 28px; background: #ffffffd9; box-shadow: 0 15px 32px #2726410d; width: 100%; }
+h1 { margin: 0; font-size: clamp(36px, 6svh, 60px); font-weight: 750; line-height: 1.2; }
+.accent { width: 104px; height: 9px; background: #ff2756; border-radius: 10px; margin: clamp(10px, 1.8svh, 17px) 0; }
+.intro { color: #697080; font-size: clamp(20px, 3svh, 28px); margin: 0 0 clamp(20px, 4svh, 39px); }
+.field label { display: block; font-size: clamp(18px, 2.5svh, 23px); font-weight: 650; margin-bottom: 7px; }
+.input-wrap { border: 1.5px solid #c7cad4; border-radius: 11px; display: flex; align-items: center; gap: 17px; min-height: 48px; padding: 0 23px; }
+.input-wrap:focus-within { border-color: #ff426b; box-shadow: 0 0 0 3px #ff426b1a; }
+.input-wrap.invalid { border-color: #c6294b; }
+.input-wrap svg { width: 27px; height: 27px; stroke: #737b8a; stroke-width: 1.8; fill: none; }
+input { width: 100%; min-width: 0; background: transparent; border: 0; outline: none; color: #26313f; font-size: clamp(17px, 2.3svh, 21px); padding: clamp(10px, 1.5svh, 14px) 0; }
+input::placeholder { color: #6d7484; }
+.visibility { border: 0; padding: 5px; background: transparent; cursor: pointer; display: flex; }
+.error { min-height: 26px; padding-top: 5px; color: #b52343; font-size: 13px; }
+.submit { width: 100%; margin-top: 9px; padding: clamp(12px, 1.7svh, 16px); border: 1px solid #ff2453; border-radius: 11px; color: white; background: linear-gradient(110deg, #ff2252, #ff315b); font-size: 23px; font-weight: 650; cursor: pointer; min-height: 50px; }
+.submit:hover { background: #ed1748; }
+button:focus-visible { outline: 3px solid #a91e43; outline-offset: 4px; }
+.forgot { display: block; margin: clamp(16px, 2.7svh, 26px) auto 0; padding: 2px; border: 0; color: #ff174a; background: transparent; text-decoration: underline; font-size: 21px; cursor: pointer; }
+.notice { font-size: 14px; color: #596171; line-height: 1.5; margin: 18px 0 0; }
+.illustration { width: 100%; min-width: 0; }
+.illustration svg { width: 100%; height: auto; max-height: max(380px, calc(100svh - 160px)); display: block; }
+@media (max-width: 850px) { .layout { max-width: 650px; grid-template-columns: 1fr; padding: 35px 24px; } .brand { grid-column: 1; gap: 22px; margin: 0 0 15px; justify-content: center; } .wordmark img { width: 58px; height: 58px; } .wordmark span { font-size: 30px; } .product { padding-left: 22px; } .product span { font-size: 14px; } .illustration { width: 85%; margin: 0 auto; } .illustration svg { max-height: none; } }
+@media (max-width: 480px) { .layout { padding: 28px 18px; gap: 22px; } .wordmark img { width: 44px; height: 44px; } .brand { gap: 10px; } .wordmark { gap: 8px; } .wordmark span { font-size: 22px; } .product { padding-left: 10px; } .product span { max-width: 90px; font-size: 12px; } .login-card { padding: 30px 23px; border-radius: 22px; } h1 { font-size: 40px; } input { font-size: 15px; } .submit { font-size: 19px; } .forgot { font-size: 17px; } }
+
+
+
+
+
