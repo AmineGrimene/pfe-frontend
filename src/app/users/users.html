@@ -1,0 +1,102 @@
+<header class="header">
+  <div class="header-content">
+    <div class="brand">
+      <img src="images/devoteam-logo.png" alt="" width="42" height="42">
+      <span>devoteam</span>
+      <strong>CRA</strong>
+    </div>
+    <button type="button" (click)="logout()">Se déconnecter</button>
+  </div>
+</header>
+
+<main>
+  <div class="page-title">
+    <h1>Gestion des utilisateurs</h1>
+    <button class="primary" type="button" (click)="openForm()" [disabled]="formOpen() || saving()">
+      Créer un utilisateur
+    </button>
+  </div>
+
+  @if (formOpen()) {
+    <section class="card editor" aria-labelledby="form-title">
+      <h2 id="form-title">{{ editingId() === null ? 'Créer un utilisateur' : 'Modifier l’utilisateur' }}</h2>
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <fieldset [disabled]="saving() || loading()">
+          <div class="fields">
+            <label>Prénom <input formControlName="firstName" autocomplete="given-name" required></label>
+            <label>Nom <input formControlName="lastName" autocomplete="family-name" required></label>
+            <label>E-mail <input formControlName="email" type="email" autocomplete="email" required></label>
+            <label>Rôle
+              <select formControlName="role" required>
+                @for (role of roles; track role) {
+                  <option [value]="role">{{ role }}</option>
+                }
+              </select>
+            </label>
+            @if (editingId() === null) {
+              <label>Mot de passe
+                <input formControlName="password" type="password" autocomplete="new-password" required>
+              </label>
+            }
+          </div>
+          @if (actionError()) { <p class="error" role="alert">{{ actionError() }}</p> }
+          <div class="actions form-actions">
+            <button class="primary" type="submit">{{ saving() ? 'Enregistrement…' : 'Enregistrer' }}</button>
+            <button type="button" (click)="closeForm()">Annuler</button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+  } @else if (actionError()) {
+    <p class="error" role="alert">{{ actionError() }}</p>
+  }
+
+  <section class="card" aria-label="Liste des utilisateurs" [attr.aria-busy]="loading()">
+    @if (loading()) {
+      <p class="table-message" role="status">Chargement des utilisateurs…</p>
+    } @else if (listError()) {
+      <div class="table-message">
+        <p class="error" role="alert">{{ listError() }}</p>
+        <button type="button" (click)="loadUsers()" [disabled]="saving()">Réessayer</button>
+      </div>
+    } @else if (users().length === 0) {
+      <p class="table-message">Aucun utilisateur.</p>
+    } @else {
+      <div class="table-scroll">
+        <table aria-label="Utilisateurs">
+          <thead>
+            <tr>
+              <th scope="col">Prénom</th>
+              <th scope="col">Nom</th>
+              <th scope="col">E-mail</th>
+              <th scope="col">Rôle</th>
+              <th scope="col">Statut</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of users(); track user.id) {
+              <tr>
+                <td>{{ user.firstName }}</td>
+                <td>{{ user.lastName }}</td>
+                <td>{{ user.email }}</td>
+                <td>{{ user.role }}</td>
+                <td><span class="status" [class.active]="user.active">{{ user.active ? 'Actif' : 'Inactif' }}</span></td>
+                <td>
+                  <div class="actions">
+                    <button type="button" (click)="openForm(user)" [disabled]="formOpen() || saving()">Modifier</button>
+                    @if (!user.active || user.id !== auth.currentUserId) {
+                      <button type="button" (click)="toggleStatus(user)" [disabled]="formOpen() || saving()">
+                        {{ user.active ? 'Désactiver' : 'Activer' }}
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</main>

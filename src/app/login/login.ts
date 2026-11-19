@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../auth.service';
 
@@ -14,6 +15,7 @@ import { AuthService } from '../auth.service';
 export class Login {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   readonly loading = signal(false);
   readonly passwordVisible = signal(false);
   readonly notice = signal('');
@@ -33,10 +35,17 @@ export class Login {
     this.auth.login(this.form.getRawValue()).pipe(
       finalize(() => this.loading.set(false))
     ).subscribe({
-      next: () => {
+      next: response => {
         this.form.controls.password.reset();
         this.passwordVisible.set(false);
-        this.notice.set('Connexion réussie.');
+        if (this.auth.getAdminToken()) {
+          void this.router.navigate(['/admin/users'], { replaceUrl: true });
+        } else if (response.user.role === 'ADMIN') {
+          this.auth.logout();
+          this.notice.set('La session est invalide ou expirée. Reconnectez-vous.');
+        } else {
+          this.notice.set('Connexion réussie. Cette interface est réservée aux administrateurs.');
+        }
       },
       error: (error: HttpErrorResponse) => {
         switch (error.status) {
