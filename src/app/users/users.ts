@@ -3,7 +3,7 @@ import { Component, DestroyRef, inject, OnInit, signal, type WritableSignal } fr
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { finalize, Observable, timer } from 'rxjs';
+import { finalize, Observable } from 'rxjs';
 import { AuthService, type Role } from '../auth.service';
 import { type User, UsersService } from './users.service';
 
@@ -11,7 +11,7 @@ import { type User, UsersService } from './users.service';
   selector: 'app-users',
   imports: [ReactiveFormsModule],
   templateUrl: './users.html',
-  styleUrl: './users.css'
+  styleUrl: '../admin/admin-page.css'
 })
 export class Users implements OnInit {
   protected readonly auth = inject(AuthService);
@@ -37,15 +37,12 @@ export class Users implements OnInit {
   });
 
   ngOnInit(): void {
-    timer(new Date(this.auth.expiresAt)).pipe(
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe(() => this.logout());
     this.loadUsers();
   }
 
   logout(): void {
     this.auth.logout();
-    void this.router.navigate(['/login'], { replaceUrl: true });
+    void this.router.navigate(['/login'], { replaceUrl: true, state: { sessionExpired: true } });
   }
 
   loadUsers(): void {

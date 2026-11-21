@@ -1,0 +1,72 @@
+<main>
+  <div class="page-title">
+    <h1>{{ title }}</h1>
+    <button class="primary" type="button" (click)="openForm()" [disabled]="formOpen() || saving() || loading()">
+      {{ createLabel }}
+    </button>
+  </div>
+
+  @if (formOpen()) {
+    <section class="card editor" aria-labelledby="form-title">
+      <h2 id="form-title">{{ editingId() === null ? createLabel : editLabel }}</h2>
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <fieldset [disabled]="saving()">
+          <div class="fields">
+            <label>Nom <input formControlName="name" required></label>
+            <label>Description <textarea formControlName="description" rows="3"></textarea></label>
+          </div>
+          @if (actionError()) { <p class="error" role="alert">{{ actionError() }}</p> }
+          <div class="actions form-actions">
+            <button class="primary" type="submit">{{ saving() ? 'Enregistrement…' : 'Enregistrer' }}</button>
+            <button type="button" (click)="closeForm()">Annuler</button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+  } @else if (actionError()) {
+    <p class="error" role="alert">{{ actionError() }}</p>
+  }
+
+  <section class="card" [attr.aria-label]="isProjects ? 'Liste des projets' : 'Liste des activités'" [attr.aria-busy]="loading()">
+    @if (loading()) {
+      <p class="table-message" role="status">Chargement…</p>
+    } @else if (listError()) {
+      <div class="table-message">
+        <p class="error" role="alert">{{ listError() }}</p>
+        <button type="button" (click)="load()" [disabled]="saving() || formOpen()">Réessayer</button>
+      </div>
+    } @else if (items().length === 0) {
+      <p class="table-message">{{ emptyLabel }}</p>
+    } @else {
+      <div class="table-scroll">
+        <table [attr.aria-label]="isProjects ? 'Projets' : 'Activités'">
+          <thead>
+            <tr>
+              <th scope="col">Nom</th>
+              <th scope="col">Description</th>
+              <th scope="col">Statut</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of items(); track item.id) {
+              <tr>
+                <td>{{ item.name }}</td>
+                <td class="description">{{ item.description || '—' }}</td>
+                <td><span class="status" [class.active]="item.active">{{ isProjects ? (item.active ? 'Actif' : 'Inactif') : (item.active ? 'Active' : 'Inactive') }}</span></td>
+                <td>
+                  <div class="actions">
+                    <button type="button" (click)="openForm(item)" [disabled]="formOpen() || saving()">Modifier</button>
+                    <button type="button" (click)="toggleStatus(item)" [disabled]="formOpen() || saving()">
+                      {{ item.active ? 'Désactiver' : 'Activer' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</main>

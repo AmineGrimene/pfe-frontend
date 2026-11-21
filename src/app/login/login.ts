@@ -18,7 +18,11 @@ export class Login {
   private readonly router = inject(Router);
   readonly loading = signal(false);
   readonly passwordVisible = signal(false);
-  readonly notice = signal('');
+  readonly notice = signal(
+    this.router.currentNavigation()?.extras.state?.['sessionExpired']
+      ? 'La session est invalide ou expirée. Reconnectez-vous.'
+      : ''
+  );
   readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required]

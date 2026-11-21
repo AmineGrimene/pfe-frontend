@@ -1,0 +1,17 @@
+<header class="header">
+  <div class="header-content">
+    <div class="brand">
+      <img src="images/devoteam-logo.png" alt="" width="42" height="42">
+      <span>devoteam</span>
+      <strong>CRA</strong>
+    </div>
+    <nav aria-label="Administration">
+      <a routerLink="/admin/users" routerLinkActive="selected" ariaCurrentWhenActive="page">Utilisateurs</a>
+      <a routerLink="/admin/projects" routerLinkActive="selected" ariaCurrentWhenActive="page">Projets</a>
+      <a routerLink="/admin/activities" routerLinkActive="selected" ariaCurrentWhenActive="page">Activités</a>
+    </nav>
+    <button type="button" (click)="logout()">Se déconnecter</button>
+  </div>
+</header>
+
+<router-outlet />
