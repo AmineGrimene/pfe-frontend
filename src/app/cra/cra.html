@@ -82,6 +82,9 @@
         <div>
           @if (state.kind === 'ready') {
             <p class="cra-status" role="status">Statut <strong [attr.data-status]="state.cra.status">{{ statuses[state.cra.status] }}</strong></p>
+            @if (state.cra.status === 'VALIDE' && state.cra.validatedAt) {
+              <span class="calendar-unit">Validé le {{ state.cra.validatedAt | date:'dd/MM/yyyy' }}</span>
+            }
           } @else {
             <p class="empty-month" role="status">Aucun CRA pour cette période</p>
           }
@@ -90,7 +93,24 @@
           <button type="button" [disabled]="saving()" [attr.aria-pressed]="display() === 'calendar'" (click)="display.set('calendar')">Calendrier</button>
           <button type="button" [disabled]="saving()" [attr.aria-pressed]="display() === 'list'" (click)="display.set('list')">Liste</button>
         </div>
+        @if (canSubmit() && !submissionOpen()) {
+          <button type="button" class="primary" [disabled]="saving() || !!editor() || deleteId() !== null"
+                  (click)="openSubmission()">Soumettre mon CRA</button>
+        }
       </div>
+      @if (submissionOpen()) {
+        <section class="card editor" aria-labelledby="submission-title">
+          <h2 id="submission-title">Soumettre le CRA de {{ months[period.controls.month.value - 1] }} {{ period.controls.year.value }} ?</h2>
+          <p>Votre CRA sera transmis à votre manager. Il ne pourra plus être modifié pendant son examen.</p>
+          @if (actionError()) { <p class="error" role="alert">{{ actionError() }}</p> }
+          <div class="actions">
+            <button type="button" class="primary" [disabled]="saving()" (click)="submitCra()">
+              {{ saving() ? 'Soumission en cours…' : 'Confirmer la soumission' }}
+            </button>
+            <button type="button" [disabled]="saving()" (click)="closeActions()">Annuler</button>
+          </div>
+        </section>
+      }
       @if (state.kind === 'ready' && state.cra.status === 'REJETE' && state.cra.rejectionReason) {
         <div class="rejection">
           <strong>Motif du rejet</strong>
@@ -243,7 +263,7 @@
                   </fieldset>
                 </form>
               }
-              @if (actionError()) { <p class="message error" role="alert">{{ actionError() }}</p> }
+              @if (actionError() && !submissionOpen()) { <p class="message error" role="alert">{{ actionError() }}</p> }
             </section>
           }
         </div>

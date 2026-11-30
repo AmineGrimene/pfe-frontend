@@ -113,7 +113,7 @@ td.comment, .comment { overflow-wrap: anywhere; white-space: pre-wrap; }
 .day-entries { margin: 0; padding: 0 14px 14px; list-style: none; }
 .day-entries li { padding: 10px; border-top: 1px solid #eee8ee; overflow-wrap: anywhere; }
 .day-entries p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
-.day-details .actions { flex-wrap: wrap; margin-top: 10px; }
+.actions { flex-wrap: wrap; margin-top: 10px; }
 .declaration-editor { border-top: 1px solid var(--line); }
 .entry-heading { display: flex; justify-content: space-between; gap: 8px; }
 .entry-heading span { white-space: nowrap; }

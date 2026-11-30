@@ -53,6 +53,7 @@ export class Cra implements OnInit {
   readonly projectsError = signal('');
   readonly editor = signal<{ date: string; id: number | null } | null>(null);
   readonly deleteId = signal<number | null>(null);
+  readonly submissionOpen = signal(false);
   readonly saving = signal(false);
   readonly actionError = signal('');
   readonly fractions = [0.25, 0.5, 0.75, 1];
@@ -147,7 +148,10 @@ export class Cra implements OnInit {
       ?? days?.[0];
   });
 
-  private readonly todayKey = `${String(this.today.getFullYear()).padStart(4, '0')}-${String(this.today.getMonth() + 1).padStart(2, '0')}-${String(this.today.getDate()).padStart(2, '0')}`;
+  private get todayKey(): string {
+    const today = new Date();
+    return `${String(today.getFullYear()).padStart(4, '0')}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  }
 
   moveMonth(offset: number): void {
     if (this.period.invalid || this.saving()) return;
@@ -184,7 +188,28 @@ export class Cra implements OnInit {
   closeActions(): void {
     this.editor.set(null);
     this.deleteId.set(null);
+    this.submissionOpen.set(false);
     this.actionError.set('');
+  }
+
+  canSubmit(): boolean {
+    const state = this.view();
+    const lastDay = this.calendar()?.days.at(-1);
+    return state.kind === 'ready' && this.canEdit() && state.cra.entries.length > 0
+      && !!lastDay && lastDay.key <= this.todayKey;
+  }
+
+  openSubmission(): void {
+    if (!this.canSubmit() || this.saving() || this.editor() || this.deleteId() !== null) return;
+    this.closeActions();
+    this.submissionOpen.set(true);
+  }
+
+  submitCra(): void {
+    const state = this.view();
+    if (state.kind !== 'ready' || !this.submissionOpen() || !this.canSubmit() || this.saving()) return;
+    const { year, month } = state.cra;
+    this.runMutation(this.service.submit(year, month), this.selectedDay()?.key, true);
   }
 
   saveEntry(): void {
@@ -242,18 +267,18 @@ export class Cra implements OnInit {
     this.runMutation(this.service.deleteEntry(year, month, entry.id), entry.date);
   }
 
-  private runMutation(request: Observable<unknown>, date: string): void {
+  private runMutation(request: Observable<unknown>, date: string | undefined, submission = false): void {
     this.saving.set(true);
     this.actionError.set('');
     request.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.saving.set(false))).subscribe({
       next: () => {
-        this.selectedDate.set(date);
+        if (date) this.selectedDate.set(date);
         this.closeActions();
         this.refresh.next();
       },
       error: (error: HttpErrorResponse) => {
         if (error.status === 401) this.logout(true);
-        else this.actionError.set(this.mutationError(error));
+        else this.actionError.set(this.mutationError(error, submission));
       }
     });
   }
@@ -274,13 +299,17 @@ export class Cra implements OnInit {
     });
   }
 
-  private mutationError(error: HttpErrorResponse): string {
+  private mutationError(error: HttpErrorResponse, submission: boolean): string {
     switch (error.status) {
       case 0: return 'Impossible de joindre le serveur. Vérifiez votre connexion.';
-      case 400: return 'Déclaration invalide. Vérifiez la date, l’activité, le projet et la fraction.';
-      case 403: return 'Vous n’avez pas l’autorisation de modifier ce CRA.';
-      case 404: return 'Le CRA, la déclaration, le projet ou l’activité est introuvable.';
-      case 409: return 'Opération refusée. Vérifiez le statut du CRA, les doublons, les affectations et le plafond d’une journée.';
+      case 400: return submission ? 'Demande de soumission invalide. Vérifiez la période sélectionnée.'
+        : 'Déclaration invalide. Vérifiez la date, l’activité, le projet et la fraction.';
+      case 403: return submission ? 'Vous n’avez pas l’autorisation de soumettre ce CRA.'
+        : 'Vous n’avez pas l’autorisation de modifier ce CRA.';
+      case 404: return submission ? 'Le CRA à soumettre est introuvable.'
+        : 'Le CRA, la déclaration, le projet ou l’activité est introuvable.';
+      case 409: return submission ? 'Soumission refusée. Le CRA doit être modifiable, contenir une déclaration et être arrivé au dernier jour du mois ou au-delà. Un manager direct actif est également requis.'
+        : 'Opération refusée. Vérifiez le statut du CRA, les doublons, les affectations et le plafond d’une journée.';
       default: return 'Impossible d’enregistrer cette opération. Réessayez dans un instant.';
     }
   }

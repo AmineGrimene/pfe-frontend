@@ -47,6 +47,10 @@ export class CraService {
     return this.request<CraResponse>('GET', `/cra/${year}/${month}`);
   }
 
+  submit(year: number, month: number) {
+    return this.request<CraResponse>('POST', `/cra/${year}/${month}/submit`);
+  }
+
   assignedProjects() {
     return this.request<CatalogLabel[]>('GET', '/projects/me');
   }
