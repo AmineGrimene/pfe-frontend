@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, throwError } from 'rxjs';
+import { map, Observable, throwError } from 'rxjs';
 import { AuthService } from '../auth.service';
 
 export type CatalogResource = 'projects' | 'activities';
@@ -13,6 +13,7 @@ export interface CatalogInput {
 export interface CatalogItem extends CatalogInput {
   id: number;
   active: boolean;
+  type?: 'TRAVAIL' | 'ABSENCE';
 }
 
 @Injectable({ providedIn: 'root' })
@@ -22,7 +23,12 @@ export class CatalogService {
   private readonly url = 'http://localhost:8081/api/admin';
 
   list(resource: CatalogResource): Observable<CatalogItem[]> {
-    return this.request('GET', resource);
+    const items = this.request<CatalogItem[]>('GET', resource);
+    if (resource === 'activities') {
+      return items.pipe(map(activities => activities.filter(activity => activity.type === 'TRAVAIL')));
+    }
+
+    return items;
   }
 
   create(resource: CatalogResource, input: CatalogInput): Observable<CatalogItem> {

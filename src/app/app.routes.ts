@@ -1,18 +1,29 @@
 import { inject } from '@angular/core';
-import { Router, Routes } from '@angular/router';
-import { AuthService } from './auth.service';
+import { CanActivateFn, Router, Routes } from '@angular/router';
+import { AuthService, Role, ROLE_HOME } from './auth.service';
+
+function requireRole(role: Role): CanActivateFn {
+  return () => {
+    const auth = inject(AuthService);
+    const router = inject(Router);
+    const user = auth.currentUser;
+
+    if (!user) {
+      auth.logout();
+      return router.createUrlTree(['/login']);
+    }
+
+    return user.role === role || router.parseUrl(ROLE_HOME[user.role]);
+  };
+}
+
+const loadHome = () => import('./home/home').then(m => m.Home);
 
 export const routes: Routes = [
   { path: 'login', loadComponent: () => import('./login/login').then(m => m.Login) },
   {
     path: 'admin',
-    canActivateChild: [() => {
-      const auth = inject(AuthService);
-      if (auth.getAdminToken()) return true;
-
-      auth.logout();
-      return inject(Router).createUrlTree(['/login']);
-    }],
+    canActivateChild: [requireRole('ADMIN')],
     loadComponent: () => import('./admin/admin').then(m => m.Admin),
     children: [
       { path: '', redirectTo: 'users', pathMatch: 'full' },
@@ -29,6 +40,8 @@ export const routes: Routes = [
       }
     ]
   },
+  { path: 'manager', canActivate: [requireRole('MANAGER')], loadComponent: loadHome },
+  { path: 'collaborateur', canActivate: [requireRole('COLLABORATEUR')], loadComponent: loadHome },
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: '**', redirectTo: 'login' }
 ];

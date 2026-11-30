@@ -3,8 +3,8 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { finalize } from 'rxjs';
-import { AuthService } from '../auth.service';
+import { catchError, EMPTY, finalize, switchMap } from 'rxjs';
+import { AuthService, ROLE_HOME } from '../auth.service';
 
 @Component({
   selector: 'app-login',
@@ -37,19 +37,22 @@ export class Login {
 
     this.loading.set(true);
     this.auth.login(this.form.getRawValue()).pipe(
+      switchMap(({ accessToken }) => this.auth.confirmSession(accessToken).pipe(
+        catchError(error => {
+          this.form.controls.password.reset();
+          this.passwordVisible.set(false);
+          this.notice.set(error.status === 401 || error.status === 403
+            ? 'La session est invalide ou expirée. Reconnectez-vous.'
+            : 'Impossible de confirmer votre session. Réessayez dans un instant.');
+          return EMPTY;
+        })
+      )),
       finalize(() => this.loading.set(false))
     ).subscribe({
-      next: response => {
+      next: user => {
         this.form.controls.password.reset();
         this.passwordVisible.set(false);
-        if (this.auth.getAdminToken()) {
-          void this.router.navigate(['/admin/users'], { replaceUrl: true });
-        } else if (response.user.role === 'ADMIN') {
-          this.auth.logout();
-          this.notice.set('La session est invalide ou expirée. Reconnectez-vous.');
-        } else {
-          this.notice.set('Connexion réussie. Cette interface est réservée aux administrateurs.');
-        }
+        void this.router.navigateByUrl(ROLE_HOME[user.role], { replaceUrl: true });
       },
       error: (error: HttpErrorResponse) => {
         switch (error.status) {

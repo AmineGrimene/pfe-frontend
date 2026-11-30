@@ -4,6 +4,20 @@ import { Observable, tap } from 'rxjs';
 
 export type Role = 'ADMIN' | 'MANAGER' | 'COLLABORATEUR';
 
+export const ROLE_HOME: Record<Role, string> = {
+  ADMIN: '/admin/users',
+  MANAGER: '/manager',
+  COLLABORATEUR: '/collaborateur'
+};
+
+export interface UserProfile {
+  id: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: Role;
+}
+
 export interface LoginCredentials {
   email: string;
   password: string;
@@ -13,20 +27,15 @@ export interface LoginResponse {
   accessToken: string;
   tokenType: string;
   expiresIn: number;
-  user: {
-    id: number;
-    firstName: string;
-    lastName: string;
-    email: string;
-    role: Role;
-  };
+  user: UserProfile;
 }
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly url = 'http://localhost:8081/api/auth';
   private readonly accessToken = signal<string | null>(null);
-  private user: LoginResponse['user'] | null = null;
+  private user: UserProfile | null = null;
   private expiration = 0;
 
   get expiresAt(): number {
@@ -37,8 +46,12 @@ export class AuthService {
     return this.user?.id ?? null;
   }
 
+  get currentUser(): UserProfile | null {
+    return this.accessToken() && this.expiration > Date.now() ? this.user : null;
+  }
+
   getAdminToken(): string | null {
-    if (this.user?.role === 'ADMIN' && this.expiration > Date.now()) {
+    if (this.currentUser?.role === 'ADMIN') {
       return this.accessToken();
     }
     return null;
@@ -52,11 +65,26 @@ export class AuthService {
 
   login(credentials: LoginCredentials): Observable<LoginResponse> {
     this.logout();
-    return this.http.post<LoginResponse>('http://localhost:8081/api/auth/login', credentials).pipe(
-      tap(response => {
-        this.accessToken.set(response.accessToken);
-        this.user = response.user;
-        this.expiration = this.readExpiration(response.accessToken);
+    return this.http.post<LoginResponse>(`${this.url}/login`, credentials);
+  }
+
+  confirmSession(token: string): Observable<UserProfile> {
+    return this.http.get<UserProfile>(`${this.url}/me`, {
+      headers: { Authorization: `Bearer ${token}` }
+    }).pipe(
+      tap({
+        next: user => {
+          const expiration = this.readExpiration(token);
+          if (expiration <= Date.now() || !Object.hasOwn(ROLE_HOME, user?.role)) {
+            this.logout();
+            throw new Error('Session invalide.');
+          }
+
+          this.user = user;
+          this.expiration = expiration;
+          this.accessToken.set(token);
+        },
+        error: () => this.logout()
       })
     );
   }
