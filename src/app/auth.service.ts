@@ -61,6 +61,10 @@ export class AuthService {
     return this.currentUser?.role === 'COLLABORATEUR' ? this.accessToken() : null;
   }
 
+  getManagerToken(): string | null {
+    return this.currentUser?.role === 'MANAGER' ? this.accessToken() : null;
+  }
+
   logout(): void {
     this.accessToken.set(null);
     this.user = null;

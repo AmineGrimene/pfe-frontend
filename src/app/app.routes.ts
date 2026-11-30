@@ -17,8 +17,6 @@ function requireRole(role: Role): CanActivateFn {
   };
 }
 
-const loadHome = () => import('./home/home').then(m => m.Home);
-
 export const routes: Routes = [
   { path: 'login', loadComponent: () => import('./login/login').then(m => m.Login) },
   {
@@ -40,7 +38,7 @@ export const routes: Routes = [
       }
     ]
   },
-  { path: 'manager', canActivate: [requireRole('MANAGER')], loadComponent: loadHome },
+  { path: 'manager', canActivate: [requireRole('MANAGER')], loadComponent: () => import('./manager/manager').then(m => m.Manager) },
   {
     path: 'collaborateur',
     canActivate: [requireRole('COLLABORATEUR')],
