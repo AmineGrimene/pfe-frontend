@@ -4,6 +4,7 @@ import { forkJoin, throwError } from 'rxjs';
 import { AuthService } from '../auth.service';
 
 export type CraStatus = 'BROUILLON' | 'SOUMIS' | 'REJETE' | 'VALIDE';
+export type ActivityType = 'TRAVAIL' | 'ABSENCE';
 
 export interface CraEntry {
   id: number;
@@ -13,6 +14,8 @@ export interface CraEntry {
   fraction: number;
   comment: string | null;
 }
+
+export type CraEntryInput = Omit<CraEntry, 'id'>;
 
 export interface CraResponse {
   id: number;
@@ -25,9 +28,13 @@ export interface CraResponse {
   validatedAt: string | null;
 }
 
-interface CatalogLabel {
+export interface CatalogLabel {
   id: number;
   name: string;
+}
+
+export interface ActivityLabel extends CatalogLabel {
+  type: ActivityType;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -37,22 +44,39 @@ export class CraService {
   private readonly url = 'http://localhost:8081/api';
 
   read(year: number, month: number) {
-    return this.get<CraResponse>(`/cra/${year}/${month}`);
+    return this.request<CraResponse>('GET', `/cra/${year}/${month}`);
+  }
+
+  assignedProjects() {
+    return this.request<CatalogLabel[]>('GET', '/projects/me');
+  }
+
+  createEntry(year: number, month: number, input: CraEntryInput) {
+    return this.request<CraEntry>('POST', `/cra/${year}/${month}/entries`, input);
+  }
+
+  updateEntry(year: number, month: number, id: number, input: CraEntryInput) {
+    return this.request<CraEntry>('PUT', `/cra/${year}/${month}/entries/${id}`, input);
+  }
+
+  deleteEntry(year: number, month: number, id: number) {
+    return this.request<void>('DELETE', `/cra/${year}/${month}/entries/${id}`);
   }
 
   catalog() {
     return forkJoin({
-      projects: this.get<CatalogLabel[]>('/projects'),
-      work: this.get<CatalogLabel[]>('/activities?type=TRAVAIL'),
-      absences: this.get<CatalogLabel[]>('/activities?type=ABSENCE')
+      projects: this.request<CatalogLabel[]>('GET', '/projects'),
+      work: this.request<ActivityLabel[]>('GET', '/activities?type=TRAVAIL'),
+      absences: this.request<ActivityLabel[]>('GET', '/activities?type=ABSENCE')
     });
   }
 
-  private get<T>(path: string) {
+  private request<T>(method: string, path: string, body?: CraEntryInput) {
     const token = this.auth.getCollaboratorToken();
     if (!token) return throwError(() => new HttpErrorResponse({ status: 401 }));
 
-    return this.http.get<T>(`${this.url}${path}`, {
+    return this.http.request<T>(method, `${this.url}${path}`, {
+      body,
       headers: { Authorization: `Bearer ${token}` }
     });
   }

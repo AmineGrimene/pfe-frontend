@@ -42,7 +42,11 @@
   <main class="dashboard-content">
     <div class="page-heading">
       <h1>Mon CRA</h1>
-      <div class="period" role="group" aria-label="Période du CRA" [formGroup]="period">
+      <fieldset class="period" aria-label="Période du CRA" [formGroup]="period" [disabled]="saving()">
+        <button class="month-step" type="button" aria-label="Mois précédent" (click)="moveMonth(-1)"
+                [disabled]="period.invalid || (period.controls.year.value === 1 && period.controls.month.value === 1)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+        </button>
         <label>Mois
           <select formControlName="month">
             @for (month of months; track month) {
@@ -53,7 +57,11 @@
         <label>Année
           <input type="number" inputmode="numeric" min="1" max="9999" step="1" formControlName="year">
         </label>
-      </div>
+        <button class="month-step" type="button" aria-label="Mois suivant" (click)="moveMonth(1)"
+                [disabled]="period.invalid || (period.controls.year.value === 9999 && period.controls.month.value === 12)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+        </button>
+      </fieldset>
     </div>
 
     @let state = view();
@@ -61,34 +69,191 @@
       @case ('loading') {
         <p class="card message" role="status">Chargement du CRA…</p>
       }
-      @case ('empty') {
-        <p class="card message" role="status">Aucun CRA pour cette période</p>
-      }
       @case ('invalid') {
         <p class="card message" role="status">Saisissez une année entre 1 et 9999.</p>
       }
       @case ('error') {
         <p class="card message error" role="alert">{{ state.message }}</p>
       }
-      @case ('ready') {
-        @let cra = state.cra;
-        <section class="card" aria-labelledby="declarations-title">
-          <div class="section-heading">
-            <h2 id="declarations-title">Déclarations</h2>
-            <p class="cra-status" role="status">Statut <strong [attr.data-status]="cra.status">{{ statuses[cra.status] }}</strong></p>
-          </div>
-          @if (cra.status === 'REJETE' && cra.rejectionReason) {
-            <div class="rejection">
-              <strong>Motif du rejet</strong>
-              <p>{{ cra.rejectionReason }}</p>
-            </div>
+    }
+
+    @if (calendar(); as month) {
+      <div class="month-heading">
+        <div>
+          @if (state.kind === 'ready') {
+            <p class="cra-status" role="status">Statut <strong [attr.data-status]="state.cra.status">{{ statuses[state.cra.status] }}</strong></p>
+          } @else {
+            <p class="empty-month" role="status">Aucun CRA pour cette période</p>
           }
-          @if (cra.entries.length === 0) {
+        </div>
+        <div class="view-toggle" role="group" aria-label="Vue du CRA">
+          <button type="button" [disabled]="saving()" [attr.aria-pressed]="display() === 'calendar'" (click)="display.set('calendar')">Calendrier</button>
+          <button type="button" [disabled]="saving()" [attr.aria-pressed]="display() === 'list'" (click)="display.set('list')">Liste</button>
+        </div>
+      </div>
+      @if (state.kind === 'ready' && state.cra.status === 'REJETE' && state.cra.rejectionReason) {
+        <div class="rejection">
+          <strong>Motif du rejet</strong>
+          <p>{{ state.cra.rejectionReason }}</p>
+        </div>
+      }
+
+      <dl class="month-summary" aria-label="Résumé mensuel en jours">
+        <div><dt><span class="dot work"></span>Travail</dt><dd>{{ fraction.format(month.totals.work) }} <small>j</small></dd></div>
+        <div><dt><span class="dot absence"></span>Absence</dt><dd>{{ fraction.format(month.totals.absence) }} <small>j</small></dd></div>
+        <div><dt>Total déclaré</dt><dd>{{ fraction.format(month.totals.total) }} <small>j</small></dd></div>
+      </dl>
+      @if (month.totals.unknown > 0) {
+        <p class="catalog-note" role="status">
+          @if (catalogLoading()) { Chargement des types d’activité… }
+          @else { {{ fraction.format(month.totals.unknown) }} j avec un type d’activité indisponible sont inclus dans le total déclaré. }
+        </p>
+      }
+      @if (catalogUnavailable() && month.totals.total > 0) {
+        <p class="catalog-note" role="status">Les libellés du catalogue sont indisponibles.</p>
+      }
+
+      @if (display() === 'calendar') {
+        <div class="calendar-layout">
+          <section class="card calendar" aria-labelledby="calendar-title">
+            <div class="section-heading">
+              <h2 id="calendar-title">{{ months[period.controls.month.value - 1] }} {{ period.controls.year.value }}</h2>
+              <span class="calendar-unit">Fractions en jours</span>
+            </div>
+            <div class="calendar-grid">
+              @for (weekday of weekdays; track weekday) {
+                <span class="weekday" [attr.title]="weekday" aria-hidden="true">{{ weekday.slice(0, 3) }}</span>
+              }
+              @for (day of month.days; track day.key; let first = $first) {
+                @let scale = day.total > 1 ? day.total : 1;
+                <button class="day" type="button" [style.grid-column-start]="first ? day.column : null"
+                        [class.weekend]="day.column >= 6" [class.partial]="day.total > 0 && day.total < 1"
+                        [class.complete]="day.total >= 1" [attr.aria-pressed]="selectedDay()?.key === day.key"
+                        [attr.aria-label]="day.label + (day.total ? ', ' + fraction.format(day.total > 1 ? 1 : day.total) + ' jour déclaré' : ', aucune déclaration')"
+                        [disabled]="saving()" (click)="selectDay(day.key)">
+                  <span class="day-number">{{ day.number }}</span>
+                  <span class="day-total">{{ day.total ? fraction.format(day.total > 1 ? 1 : day.total) : '—' }}</span>
+                  <span class="day-bar" aria-hidden="true">
+                    <span class="work" [style.width.%]="100 * day.work / scale"></span>
+                    <span class="absence" [style.width.%]="100 * day.absence / scale"></span>
+                    <span class="unknown" [style.width.%]="100 * day.unknown / scale"></span>
+                  </span>
+                </button>
+              }
+            </div>
+          </section>
+
+          @if (selectedDay(); as day) {
+            <section class="card day-details" aria-labelledby="day-title">
+              <div class="section-heading">
+                <h2 id="day-title">{{ day.label }}</h2>
+                @if (day.total) { <span class="calendar-unit">{{ fraction.format(day.total) }} j déclarés</span> }
+              </div>
+              @if (canAdd(day.key) && !editor()) {
+                <div class="message">
+                  <button type="button" class="primary" [disabled]="saving() || catalogLoading() || catalogUnavailable()"
+                          (click)="openEntry()">Nouvelle déclaration</button>
+                  @if (catalogUnavailable()) { <p class="error">Le catalogue d’activités est indisponible.</p> }
+                </div>
+              }
+              @if (day.entries.length) {
+                <ul class="day-entries">
+                  @for (entry of day.entries; track entry.id) {
+                    <li>
+                      <div class="entry-heading"><strong>{{ activityName(entry.activityId) }}</strong><span>{{ fraction.format(entry.fraction) }} j</span></div>
+                      @if (entry.projectId !== null) { <p>{{ projectName(entry.projectId) }}</p> }
+                      @if (entry.comment) { <p class="comment">{{ entry.comment }}</p> }
+                      @if (canEdit()) {
+                        @if (deleteId() === entry.id) {
+                          <p>Supprimer cette déclaration ?</p>
+                          <div class="actions entry-actions">
+                            <button type="button" class="primary" [disabled]="saving()" (click)="deleteEntry(entry)">Confirmer</button>
+                            <button type="button" [disabled]="saving()" (click)="closeActions()">Annuler</button>
+                          </div>
+                        } @else {
+                          <div class="actions entry-actions">
+                            @if (canAdd(day.key)) {
+                              <button type="button" [disabled]="saving() || catalogLoading() || catalogUnavailable()"
+                                      (click)="openEntry(entry)">Modifier</button>
+                            }
+                            <button type="button" [disabled]="saving()" (click)="confirmDelete(entry)">Supprimer</button>
+                          </div>
+                        }
+                      }
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="message">Aucune déclaration pour cette journée.</p>
+              }
+              @if (editor(); as edit) {
+                <form class="editor declaration-editor" [formGroup]="entryForm" (ngSubmit)="saveEntry()" aria-labelledby="editor-title">
+                  <h2 id="editor-title">{{ edit.id === null ? 'Nouvelle déclaration' : 'Modifier la déclaration' }}</h2>
+                  <fieldset [disabled]="saving()">
+                    <div class="fields">
+                      <label>Date <input type="text" [value]="edit.date | date:'dd/MM/yyyy'" readonly></label>
+                      <label>Activité
+                        <select formControlName="activityId" required>
+                          <option [ngValue]="null" disabled>Sélectionner une activité</option>
+                          <optgroup label="Travail">
+                            @for (activity of activities().work; track activity.id) {
+                              <option [ngValue]="activity.id">{{ activity.name }}</option>
+                            }
+                          </optgroup>
+                          <optgroup label="Absence">
+                            @for (activity of activities().absences; track activity.id) {
+                              <option [ngValue]="activity.id">{{ activity.name }}</option>
+                            }
+                          </optgroup>
+                        </select>
+                      </label>
+                      @if (requiresProject()) {
+                        <label>Projet
+                          <select formControlName="projectId" required>
+                            <option [ngValue]="null" disabled>Sélectionner un projet</option>
+                            @for (project of assignedProjects(); track project.id) {
+                              <option [ngValue]="project.id">{{ project.name }}</option>
+                            }
+                          </select>
+                        </label>
+                        @if (projectsLoading()) {
+                          <span role="status">Chargement des projets…</span>
+                        } @else if (projectsError()) {
+                          <span class="error" role="alert">{{ projectsError() }}</span>
+                          <button type="button" (click)="loadAssignedProjects()">Réessayer</button>
+                        } @else if (!assignedProjects().length) {
+                          <span role="status">Aucun projet actif ne vous est affecté.</span>
+                        }
+                      }
+                      <label>Fraction de journée
+                        <select formControlName="fraction">
+                          @for (value of fractions; track value) {
+                            <option [ngValue]="value">{{ fraction.format(value) }} j</option>
+                          }
+                        </select>
+                      </label>
+                      <label>Commentaire <textarea formControlName="comment" rows="3"></textarea></label>
+                    </div>
+                    <div class="actions form-actions">
+                      <button type="submit" class="primary" [disabled]="entryForm.invalid || (requiresProject() && projectsLoading())">
+                        {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+                      </button>
+                      <button type="button" (click)="closeActions()">Annuler</button>
+                    </div>
+                  </fieldset>
+                </form>
+              }
+              @if (actionError()) { <p class="message error" role="alert">{{ actionError() }}</p> }
+            </section>
+          }
+        </div>
+      } @else {
+        @let entries = state.kind === 'ready' ? state.cra.entries : [];
+        <section class="card" aria-labelledby="declarations-title">
+          <div class="section-heading"><h2 id="declarations-title">Déclarations</h2></div>
+          @if (entries.length === 0) {
             <p class="message">Aucune déclaration enregistrée.</p>
           } @else {
-            @if (catalogUnavailable()) {
-              <p class="message error" role="status">Les libellés du catalogue sont indisponibles.</p>
-            }
             <div class="table-scroll" role="region" aria-labelledby="declarations-title" tabindex="0">
               <table>
                 <thead>
@@ -101,11 +266,11 @@
                   </tr>
                 </thead>
                 <tbody>
-                  @for (entry of cra.entries; track entry.id) {
+                  @for (entry of entries; track entry.id) {
                     <tr>
                       <td class="date">{{ entry.date | date:'dd/MM/yyyy' }}</td>
-                      <td>{{ entry.projectId === null ? '—' : (projectNames().get(entry.projectId) ?? (catalogLoading() ? '…' : 'Projet n° ' + entry.projectId)) }}</td>
-                      <td>{{ activityNames().get(entry.activityId) ?? (catalogLoading() ? '…' : 'Activité n° ' + entry.activityId) }}</td>
+                      <td>{{ projectName(entry.projectId) }}</td>
+                      <td>{{ activityName(entry.activityId) }}</td>
                       <td>{{ fraction.format(entry.fraction) }}</td>
                       <td class="comment">{{ entry.comment || '—' }}</td>
                     </tr>
