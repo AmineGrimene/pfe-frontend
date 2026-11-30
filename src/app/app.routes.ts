@@ -41,7 +41,11 @@ export const routes: Routes = [
     ]
   },
   { path: 'manager', canActivate: [requireRole('MANAGER')], loadComponent: loadHome },
-  { path: 'collaborateur', canActivate: [requireRole('COLLABORATEUR')], loadComponent: loadHome },
+  {
+    path: 'collaborateur',
+    canActivate: [requireRole('COLLABORATEUR')],
+    loadComponent: () => import('./cra/cra').then(m => m.Cra)
+  },
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: '**', redirectTo: 'login' }
 ];

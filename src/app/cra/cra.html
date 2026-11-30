@@ -1,0 +1,121 @@
+<div class="dashboard">
+  <header class="topbar">
+    <div class="topbar-title">
+      <button #navigationToggle class="navigation-toggle" type="button"
+              aria-label="Menu de navigation" aria-controls="cra-navigation"
+              [attr.aria-expanded]="navigationOpen()" (click)="navigationOpen.set(!navigationOpen())">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+      </button>
+      <span>Espace collaborateur</span>
+    </div>
+
+    <details #profile class="profile" (keydown.escape)="profile.open = false; profileToggle.focus()">
+      <summary #profileToggle>
+        <span class="avatar" aria-hidden="true">{{ initials }}</span>
+        <span class="profile-text">
+          <strong>{{ user?.firstName }} {{ user?.lastName }}</strong>
+          <span>Collaborateur</span>
+        </span>
+        <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </summary>
+      <div class="profile-menu">
+        <button type="button" (click)="logout()">Se déconnecter</button>
+      </div>
+    </details>
+  </header>
+
+  <aside id="cra-navigation" class="sidebar" [class.navigation-open]="navigationOpen()"
+         (keydown.escape)="navigationOpen.set(false); navigationToggle.focus()">
+    <div class="brand">
+      <img src="images/devoteam-logo.png" alt="" width="40" height="40">
+      <span>devoteam</span>
+      <strong>CRA</strong>
+    </div>
+    <nav aria-label="Espace collaborateur">
+      <a routerLink="/collaborateur" class="selected" aria-current="page" (click)="navigationOpen.set(false)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6m-6 4h6m-6 4h4" /></svg>
+        Mon CRA
+      </a>
+    </nav>
+  </aside>
+
+  <main class="dashboard-content">
+    <div class="page-heading">
+      <h1>Mon CRA</h1>
+      <div class="period" role="group" aria-label="Période du CRA" [formGroup]="period">
+        <label>Mois
+          <select formControlName="month">
+            @for (month of months; track month) {
+              <option [ngValue]="$index + 1">{{ month }}</option>
+            }
+          </select>
+        </label>
+        <label>Année
+          <input type="number" inputmode="numeric" min="1" max="9999" step="1" formControlName="year">
+        </label>
+      </div>
+    </div>
+
+    @let state = view();
+    @switch (state.kind) {
+      @case ('loading') {
+        <p class="card message" role="status">Chargement du CRA…</p>
+      }
+      @case ('empty') {
+        <p class="card message" role="status">Aucun CRA pour cette période</p>
+      }
+      @case ('invalid') {
+        <p class="card message" role="status">Saisissez une année entre 1 et 9999.</p>
+      }
+      @case ('error') {
+        <p class="card message error" role="alert">{{ state.message }}</p>
+      }
+      @case ('ready') {
+        @let cra = state.cra;
+        <section class="card" aria-labelledby="declarations-title">
+          <div class="section-heading">
+            <h2 id="declarations-title">Déclarations</h2>
+            <p class="cra-status" role="status">Statut <strong [attr.data-status]="cra.status">{{ statuses[cra.status] }}</strong></p>
+          </div>
+          @if (cra.status === 'REJETE' && cra.rejectionReason) {
+            <div class="rejection">
+              <strong>Motif du rejet</strong>
+              <p>{{ cra.rejectionReason }}</p>
+            </div>
+          }
+          @if (cra.entries.length === 0) {
+            <p class="message">Aucune déclaration enregistrée.</p>
+          } @else {
+            @if (catalogUnavailable()) {
+              <p class="message error" role="status">Les libellés du catalogue sont indisponibles.</p>
+            }
+            <div class="table-scroll" role="region" aria-labelledby="declarations-title" tabindex="0">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Projet</th>
+                    <th scope="col">Activité</th>
+                    <th scope="col">Fraction</th>
+                    <th scope="col">Commentaire</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (entry of cra.entries; track entry.id) {
+                    <tr>
+                      <td class="date">{{ entry.date | date:'dd/MM/yyyy' }}</td>
+                      <td>{{ entry.projectId === null ? '—' : (projectNames().get(entry.projectId) ?? (catalogLoading() ? '…' : 'Projet n° ' + entry.projectId)) }}</td>
+                      <td>{{ activityNames().get(entry.activityId) ?? (catalogLoading() ? '…' : 'Activité n° ' + entry.activityId) }}</td>
+                      <td>{{ fraction.format(entry.fraction) }}</td>
+                      <td class="comment">{{ entry.comment || '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      }
+    }
+  </main>
+</div>

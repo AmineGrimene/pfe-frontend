@@ -57,6 +57,10 @@ export class AuthService {
     return null;
   }
 
+  getCollaboratorToken(): string | null {
+    return this.currentUser?.role === 'COLLABORATEUR' ? this.accessToken() : null;
+  }
+
   logout(): void {
     this.accessToken.set(null);
     this.user = null;
