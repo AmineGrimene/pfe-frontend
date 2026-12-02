@@ -1,8 +1,6 @@
 h1 { margin-bottom: 24px; }
 h2 { margin: 0; padding: 18px 20px; font-size: 20px; }
 .review-layout { display: grid; grid-template-columns: minmax(230px, 1fr) minmax(0, 2.4fr); gap: 16px; align-items: start; }
-.unavailable { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 42px; padding: 8px 12px; color: var(--muted); }
-.unavailable small { font-size: 12px; }
 .queue { list-style: none; padding: 0 12px 12px; margin: 0; }
 .queue li + li { margin-top: 6px; }
 .queue button { display: grid; width: 100%; gap: 4px; text-align: left; color: inherit; border-color: var(--line); overflow-wrap: anywhere; }

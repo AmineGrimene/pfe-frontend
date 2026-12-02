@@ -1,139 +1,97 @@
-<div class="dashboard">
-  <header class="topbar">
-    <div class="topbar-title">
-      <button #navigationToggle class="navigation-toggle" type="button" aria-label="Menu de navigation"
-              aria-controls="manager-navigation" [attr.aria-expanded]="navigationOpen()"
-              (click)="navigationOpen.set(!navigationOpen())">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
-      </button>
-      <span>Espace manager</span>
-    </div>
-    <details #profile class="profile" (keydown.escape)="profile.open = false; profileToggle.focus()">
-      <summary #profileToggle>
-        <span class="avatar" aria-hidden="true">{{ initials }}</span>
-        <span class="profile-text"><strong>{{ user?.firstName }} {{ user?.lastName }}</strong><span>Manager</span></span>
-        <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-      </summary>
-      <div class="profile-menu"><button type="button" (click)="logout()">Se déconnecter</button></div>
-    </details>
-  </header>
+  <h1>CRA à valider</h1>
+  @if (success()) { <p class="card table-message decision-success" role="status">{{ success() }}</p> }
+  <div class="review-layout">
+    <section class="card" aria-labelledby="queue-title">
+      <h2 id="queue-title">CRA soumis</h2>
+      @let result = queue();
+      @if (!result) {
+        <p class="table-message" role="status">Chargement des CRA…</p>
+      } @else if ('error' in result) {
+        <div class="table-message"><p class="error" role="alert">{{ result.error }}</p><button type="button" (click)="retryQueue()">Réessayer</button></div>
+      } @else if (!result.items.length) {
+        <p class="table-message" role="status">Aucun CRA à valider.</p>
+      } @else {
+        <ul class="queue">
+          @for (item of result.items; track item.id) {
+            <li>
+              <button type="button" [disabled]="deciding()" [attr.aria-pressed]="selected()?.id === item.id" (click)="select(item)">
+                <strong>{{ item.firstName }} {{ item.lastName }}</strong>
+                <span>{{ period(item.year, item.month) }} · {{ statuses[item.status] }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
 
-  <aside class="sidebar" id="manager-navigation" [class.navigation-open]="navigationOpen()"
-         (keydown.escape)="navigationOpen.set(false); navigationToggle.focus()">
-    <div class="brand">
-      <img src="images/devoteam-logo.png" alt="" width="40" height="40">
-      <span>devoteam</span><strong>CRA</strong>
-    </div>
-    <nav aria-label="Espace manager">
-      <a class="selected" href="#submitted" aria-current="page" (click)="navigationOpen.set(false)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="m8 12 3 3 5-5" /></svg>
-        CRA à valider
-      </a>
-      <span class="unavailable">Mon équipe <small>À venir</small></span>
-      <a routerLink="/manager/mon-cra" (click)="navigationOpen.set(false)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6m-6 4h6m-6 4h4" /></svg>
-        Mon CRA
-      </a>
-    </nav>
-  </aside>
-
-  <main id="submitted" class="dashboard-content">
-    <h1>CRA à valider</h1>
-    @if (success()) { <p class="card table-message decision-success" role="status">{{ success() }}</p> }
-    <div class="review-layout">
-      <section class="card" aria-labelledby="queue-title">
-        <h2 id="queue-title">CRA soumis</h2>
-        @let result = queue();
+    <section class="card" aria-labelledby="detail-title">
+      <h2 id="detail-title">Détail du CRA</h2>
+      @if (selected(); as item) {
+        <div class="detail-heading">
+          <strong>{{ item.firstName }} {{ item.lastName }}</strong>
+          <span>{{ period(item.year, item.month) }}</span>
+        </div>
+        @let result = detail();
         @if (!result) {
-          <p class="table-message" role="status">Chargement des CRA…</p>
+          <p class="table-message" role="status">Chargement des déclarations…</p>
         } @else if ('error' in result) {
-          <div class="table-message"><p class="error" role="alert">{{ result.error }}</p><button type="button" (click)="retryQueue()">Réessayer</button></div>
-        } @else if (!result.items.length) {
-          <p class="table-message" role="status">Aucun CRA à valider.</p>
+          <div class="table-message"><p class="error" role="alert">{{ result.error }}</p><button type="button" (click)="select(item)">Réessayer</button></div>
         } @else {
-          <ul class="queue">
-            @for (item of result.items; track item.id) {
-              <li>
-                <button type="button" [disabled]="deciding()" [attr.aria-pressed]="selected()?.id === item.id" (click)="select(item)">
-                  <strong>{{ item.firstName }} {{ item.lastName }}</strong>
-                  <span>{{ period(item.year, item.month) }} · {{ statuses[item.status] }}</span>
-                </button>
-              </li>
-            }
-          </ul>
-        }
-      </section>
-
-      <section class="card" aria-labelledby="detail-title">
-        <h2 id="detail-title">Détail du CRA</h2>
-        @if (selected(); as item) {
-          <div class="detail-heading">
-            <strong>{{ item.firstName }} {{ item.lastName }}</strong>
-            <span>{{ period(item.year, item.month) }}</span>
-          </div>
-          @let result = detail();
-          @if (!result) {
-            <p class="table-message" role="status">Chargement des déclarations…</p>
-          } @else if ('error' in result) {
-            <div class="table-message"><p class="error" role="alert">{{ result.error }}</p><button type="button" (click)="select(item)">Réessayer</button></div>
-          } @else {
-            <p class="detail-status">Statut <strong>{{ statuses[result.cra.status] }}</strong></p>
-            @if (result.cra.status === 'SOUMIS') {
-              <div class="decision-panel">
-                @if (decisionError()) { <p class="error" role="alert">{{ decisionError() }}</p> }
-                @if (refreshRequired()) {
-                  <button type="button" (click)="refreshAfterConflict(item)">Actualiser les données</button>
-                } @else if (decision() === 'validate') {
-                  <p>Confirmez-vous la validation du CRA de {{ item.firstName }} {{ item.lastName }} pour {{ period(item.year, item.month) }} ?</p>
+          <p class="detail-status">Statut <strong>{{ statuses[result.cra.status] }}</strong></p>
+          @if (result.cra.status === 'SOUMIS') {
+            <div class="decision-panel">
+              @if (decisionError()) { <p class="error" role="alert">{{ decisionError() }}</p> }
+              @if (refreshRequired()) {
+                <button type="button" (click)="refreshAfterConflict(item)">Actualiser les données</button>
+              } @else if (decision() === 'validate') {
+                <p>Confirmez-vous la validation du CRA de {{ item.firstName }} {{ item.lastName }} pour {{ period(item.year, item.month) }} ?</p>
+                <div class="actions">
+                  <button type="button" class="primary" [disabled]="deciding()" (click)="decide()">
+                    {{ deciding() ? 'Validation en cours…' : 'Confirmer la validation' }}
+                  </button>
+                  <button type="button" [disabled]="deciding()" (click)="cancelDecision()">Annuler</button>
+                </div>
+              } @else if (decision() === 'reject') {
+                <form (submit)="$event.preventDefault(); decide(reason.value)">
+                  <label>Motif du rejet <textarea #reason name="reason" rows="3" required [disabled]="deciding()"></textarea></label>
                   <div class="actions">
-                    <button type="button" class="primary" [disabled]="deciding()" (click)="decide()">
-                      {{ deciding() ? 'Validation en cours…' : 'Confirmer la validation' }}
+                    <button type="submit" class="primary" [disabled]="deciding()">
+                      {{ deciding() ? 'Rejet en cours…' : 'Confirmer le rejet' }}
                     </button>
                     <button type="button" [disabled]="deciding()" (click)="cancelDecision()">Annuler</button>
                   </div>
-                } @else if (decision() === 'reject') {
-                  <form (submit)="$event.preventDefault(); decide(reason.value)">
-                    <label>Motif du rejet <textarea #reason name="reason" rows="3" required [disabled]="deciding()"></textarea></label>
-                    <div class="actions">
-                      <button type="submit" class="primary" [disabled]="deciding()">
-                        {{ deciding() ? 'Rejet en cours…' : 'Confirmer le rejet' }}
-                      </button>
-                      <button type="button" [disabled]="deciding()" (click)="cancelDecision()">Annuler</button>
-                    </div>
-                  </form>
-                } @else {
-                  <div class="actions">
-                    <button type="button" class="primary" [disabled]="deciding()" (click)="openDecision('validate')">Valider</button>
-                    <button type="button" [disabled]="deciding()" (click)="openDecision('reject')">Rejeter</button>
-                  </div>
-                }
-              </div>
-            }
-            @if (!result.cra.entries.length) {
-              <p class="table-message">Aucune déclaration enregistrée.</p>
-            } @else {
-              <div class="table-scroll" role="region" tabindex="0" aria-label="Déclarations du CRA">
-                <table>
-                  <thead><tr><th scope="col">Date</th><th scope="col">Projet</th><th scope="col">Activité</th><th scope="col">Fraction</th><th scope="col">Commentaire</th></tr></thead>
-                  <tbody>
-                    @for (entry of result.cra.entries; track entry.id) {
-                      <tr>
-                        <td>{{ entry.date | date:'dd/MM/yyyy' }}</td>
-                        <td>{{ entry.projectId === null ? '—' : (projects().get(entry.projectId) ?? 'Projet n° ' + entry.projectId) }}</td>
-                        <td>{{ activities().get(entry.activityId) ?? 'Activité n° ' + entry.activityId }}</td>
-                        <td>{{ fraction.format(entry.fraction) }} j</td>
-                        <td>{{ entry.comment || '—' }}</td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            }
+                </form>
+              } @else {
+                <div class="actions">
+                  <button type="button" class="primary" [disabled]="deciding()" (click)="openDecision('validate')">Valider</button>
+                  <button type="button" [disabled]="deciding()" (click)="openDecision('reject')">Rejeter</button>
+                </div>
+              }
+            </div>
           }
-        } @else {
-          <p class="table-message">Sélectionnez un CRA pour consulter ses déclarations.</p>
+          @if (!result.cra.entries.length) {
+            <p class="table-message">Aucune déclaration enregistrée.</p>
+          } @else {
+            <div class="table-scroll" role="region" tabindex="0" aria-label="Déclarations du CRA">
+              <table>
+                <thead><tr><th scope="col">Date</th><th scope="col">Projet</th><th scope="col">Activité</th><th scope="col">Fraction</th><th scope="col">Commentaire</th></tr></thead>
+                <tbody>
+                  @for (entry of result.cra.entries; track entry.id) {
+                    <tr>
+                      <td>{{ entry.date | date:'dd/MM/yyyy' }}</td>
+                      <td>{{ entry.projectId === null ? '—' : (projects().get(entry.projectId) ?? 'Projet n° ' + entry.projectId) }}</td>
+                      <td>{{ activities().get(entry.activityId) ?? 'Activité n° ' + entry.activityId }}</td>
+                      <td>{{ fraction.format(entry.fraction) }} j</td>
+                      <td>{{ entry.comment || '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
         }
-      </section>
-    </div>
-  </main>
-</div>
+      } @else {
+        <p class="table-message">Sélectionnez un CRA pour consulter ses déclarations.</p>
+      }
+    </section>
+  </div>

@@ -1,3 +1,6 @@
+@if (isManager) {
+  <ng-container [ngTemplateOutlet]="craContent" />
+} @else {
 <div class="dashboard">
   <header class="topbar">
     <div class="topbar-title">
@@ -6,7 +9,7 @@
               [attr.aria-expanded]="navigationOpen()" (click)="navigationOpen.set(!navigationOpen())">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
       </button>
-      <span>{{ spaceTitle }}</span>
+      <span>Espace collaborateur</span>
     </div>
 
     <details #profile class="profile" (keydown.escape)="profile.open = false; profileToggle.focus()">
@@ -14,7 +17,7 @@
         <span class="avatar" aria-hidden="true">{{ initials }}</span>
         <span class="profile-text">
           <strong>{{ user?.firstName }} {{ user?.lastName }}</strong>
-          <span>{{ isManager ? 'Manager' : 'Collaborateur' }}</span>
+          <span>Collaborateur</span>
         </span>
         <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </summary>
@@ -31,15 +34,8 @@
       <span>devoteam</span>
       <strong>CRA</strong>
     </div>
-    <nav [attr.aria-label]="spaceTitle">
-      @if (isManager) {
-        <a routerLink="/manager" (click)="navigationOpen.set(false)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="m8 12 3 3 5-5" /></svg>
-          CRA à valider
-        </a>
-        <span class="unavailable">Mon équipe <small>À venir</small></span>
-      }
-      <a [routerLink]="isManager ? '/manager/mon-cra' : '/collaborateur'" class="selected" aria-current="page"
+    <nav aria-label="Espace collaborateur">
+      <a routerLink="/collaborateur" class="selected" aria-current="page"
          (click)="navigationOpen.set(false)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6m-6 4h6m-6 4h4" /></svg>
         Mon CRA
@@ -48,6 +44,12 @@
   </aside>
 
   <main class="dashboard-content">
+    <ng-container [ngTemplateOutlet]="craContent" />
+  </main>
+</div>
+}
+
+<ng-template #craContent>
     <div class="page-heading">
       <h1>Mon CRA</h1>
       <fieldset class="period" aria-label="Période du CRA" [formGroup]="period" [disabled]="saving()">
@@ -310,5 +312,4 @@
         </section>
       }
     }
-  </main>
-</div>
+</ng-template>

@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, forkJoin, of, throwError } from 'rxjs';
-import { AuthService } from '../auth.service';
+import { AuthService, type UserProfile } from '../auth.service';
 import type { CatalogLabel, CraResponse, CraStatus } from '../cra/cra.service';
 
 export interface SubmittedCra {
@@ -14,6 +14,13 @@ export interface SubmittedCra {
   status: CraStatus;
 }
 
+export type TeamMember = Pick<UserProfile, 'id' | 'firstName' | 'lastName' | 'email'>;
+
+type CraPeriod = Pick<CraResponse, 'year' | 'month'>;
+type ManagerCraKey = CraPeriod & Pick<SubmittedCra, 'userId'>;
+
+export type TeamCraSummary = CraPeriod & Pick<CraResponse, 'status'> & { totalDeclaredDays: number };
+
 @Injectable({ providedIn: 'root' })
 export class ManagerService {
   private readonly http = inject(HttpClient);
@@ -23,7 +30,15 @@ export class ManagerService {
     return this.request<SubmittedCra[]>('GET', '/manager/cra/submitted');
   }
 
-  detail(item: SubmittedCra) {
+  users() {
+    return this.request<TeamMember[]>('GET', '/manager/users');
+  }
+
+  history(userId: number) {
+    return this.request<TeamCraSummary[]>('GET', `/manager/users/${userId}/cras`);
+  }
+
+  detail(item: ManagerCraKey) {
     return this.request<CraResponse>('GET', this.craPath(item));
   }
 
@@ -48,7 +63,7 @@ export class ManagerService {
       error.status === 401 ? throwError(() => error) : of([] as CatalogLabel[])));
   }
 
-  private craPath({ userId, year, month }: SubmittedCra): string {
+  private craPath({ userId, year, month }: ManagerCraKey): string {
     return `/manager/users/${userId}/cra/${year}/${month}`;
   }
 

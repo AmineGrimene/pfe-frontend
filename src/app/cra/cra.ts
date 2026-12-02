@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -6,6 +6,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, EMPTY, finalize, map, merge, of, startWith, Subject, switchMap, tap, timer, type Observable } from 'rxjs';
 import { AuthService } from '../auth.service';
+import { ManagerLayout } from '../manager/manager-layout';
 import { CraService, type ActivityLabel, type ActivityType, type CatalogLabel, type CraEntry, type CraEntryInput, type CraResponse, type CraStatus } from './cra.service';
 
 type CraView =
@@ -16,7 +17,7 @@ type CraView =
 
 @Component({
   selector: 'app-cra',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, NgTemplateOutlet, ReactiveFormsModule, RouterLink],
   templateUrl: './cra.html',
   styleUrls: ['../admin/admin-dashboard.css', '../admin/admin-page.css', './cra.css']
 })
@@ -24,6 +25,7 @@ export class Cra implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly service = inject(CraService);
   private readonly router = inject(Router);
+  private readonly managerLayout = inject(ManagerLayout, { optional: true });
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
   private readonly today = new Date();
@@ -31,7 +33,6 @@ export class Cra implements OnInit {
 
   readonly user = this.auth.currentUser;
   readonly isManager = this.user?.role === 'MANAGER';
-  readonly spaceTitle = this.isManager ? 'Espace manager' : 'Espace collaborateur';
   readonly initials = `${this.user?.firstName.charAt(0) ?? ''}${this.user?.lastName.charAt(0) ?? ''}`;
   readonly navigationOpen = signal(false);
   readonly display = signal<'calendar' | 'list'>('calendar');
@@ -326,9 +327,11 @@ export class Cra implements OnInit {
   }
 
   ngOnInit(): void {
-    timer(new Date(this.auth.expiresAt)).pipe(
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe(() => this.logout(true));
+    if (!this.managerLayout) {
+      timer(new Date(this.auth.expiresAt)).pipe(
+        takeUntilDestroyed(this.destroyRef)
+      ).subscribe(() => this.logout(true));
+    }
 
     this.service.catalog().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ projects, work, absences }) => {
@@ -350,6 +353,10 @@ export class Cra implements OnInit {
   }
 
   logout(sessionExpired = false): void {
+    if (this.managerLayout) {
+      this.managerLayout.logout(sessionExpired);
+      return;
+    }
     this.auth.logout();
     void this.router.navigate(['/login'], { replaceUrl: true, state: { sessionExpired } });
   }

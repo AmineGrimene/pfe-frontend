@@ -17,6 +17,8 @@ function requireRole(role: Role): CanActivateFn {
   };
 }
 
+const loadTeam = () => import('./manager/team').then(m => m.Team);
+
 export const routes: Routes = [
   { path: 'login', loadComponent: () => import('./login/login').then(m => m.Login) },
   {
@@ -39,11 +41,18 @@ export const routes: Routes = [
     ]
   },
   {
-    path: 'manager/mon-cra',
+    path: 'manager',
     canActivate: [requireRole('MANAGER')],
-    loadComponent: () => import('./cra/cra').then(m => m.Cra)
+    canActivateChild: [requireRole('MANAGER')],
+    loadComponent: () => import('./manager/manager-layout').then(m => m.ManagerLayout),
+    children: [
+      { path: '', pathMatch: 'full', loadComponent: () => import('./manager/manager').then(m => m.Manager) },
+      { path: 'mon-cra', loadComponent: () => import('./cra/cra').then(m => m.Cra) },
+      { path: 'suivi-equipe', loadComponent: loadTeam },
+      { path: 'suivi-equipe/:userId', loadComponent: loadTeam },
+      { path: 'suivi-equipe/:userId/cra/:year/:month', loadComponent: loadTeam }
+    ]
   },
-  { path: 'manager', canActivate: [requireRole('MANAGER')], loadComponent: () => import('./manager/manager').then(m => m.Manager) },
   {
     path: 'collaborateur',
     canActivate: [requireRole('COLLABORATEUR')],

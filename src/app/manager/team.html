@@ -1,0 +1,116 @@
+@let result = view();
+@let userId = params().get('userId');
+@let isDetail = params().has('year');
+
+@if (userId !== null) {
+  <a class="back" [routerLink]="isDetail ? ['/manager/suivi-equipe', userId] : ['/manager/suivi-equipe']">
+    {{ isDetail ? 'Retour à l’historique' : 'Retour aux collaborateurs' }}
+  </a>
+}
+
+<div class="page-title">
+  @if (result.kind === 'history' || result.kind === 'detail') {
+    <h1>CRA de {{ result.member.firstName }} {{ result.member.lastName }}</h1>
+  } @else {
+    <h1>Suivi de l’équipe</h1>
+  }
+</div>
+
+@switch (result.kind) {
+  @case ('loading') {
+    <p class="card table-message" role="status">Chargement…</p>
+  }
+  @case ('error') {
+    <p class="card table-message error" role="alert">{{ result.message }}</p>
+  }
+  @case ('members') {
+    <section class="card" aria-label="Collaborateurs directs">
+      @if (!result.members.length) {
+        <p class="table-message">Aucun collaborateur direct.</p>
+      } @else {
+        <ul class="records">
+          @for (member of result.members; track member.id) {
+            <li>
+              <a [routerLink]="['/manager/suivi-equipe', member.id]">
+                <strong>{{ member.firstName }} {{ member.lastName }}</strong>
+                <span class="muted">{{ member.email }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+  @case ('history') {
+    <section class="card" aria-label="Historique des CRA">
+      @if (!result.cras.length) {
+        <p class="table-message">Aucun CRA pour ce collaborateur.</p>
+      } @else {
+        <ul class="records">
+          @for (cra of result.cras; track cra.year * 12 + cra.month) {
+            <li>
+              <a [routerLink]="['/manager/suivi-equipe', result.member.id, 'cra', cra.year, cra.month]">
+                <strong class="period">{{ period(cra.year, cra.month) }}</strong>
+                <span class="status" [attr.data-status]="cra.status">{{ statuses[cra.status] }}</span>
+                <span class="muted">{{ fraction.format(cra.totalDeclaredDays) }} j déclarés</span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+  @case ('detail') {
+    @let cra = result.cra;
+    <section class="card" aria-labelledby="cra-period">
+      <div class="table-message">
+        <div class="detail-heading">
+          <h2 id="cra-period" class="period">{{ period(cra.year, cra.month) }}</h2>
+          <span class="status" [attr.data-status]="cra.status">{{ statuses[cra.status] }}</span>
+        </div>
+        @if (cra.rejectionReason) {
+          <p class="note"><strong>Motif du rejet</strong><br>{{ cra.rejectionReason }}</p>
+        }
+        @if (cra.validatedAt || cra.validatedBy !== null) {
+          <p class="note">
+            @if (cra.validatedAt) { Validé le {{ cra.validatedAt | date:'dd/MM/yyyy HH:mm' }} }
+            @if (cra.validatedBy !== null) {
+              {{ cra.validatedAt ? 'par' : 'Validé par' }}
+              {{ cra.validatedBy === layout.user?.id
+                ? layout.user?.firstName + ' ' + layout.user?.lastName
+                : 'l’utilisateur n° ' + cra.validatedBy }}
+            }
+          </p>
+        }
+      </div>
+
+      @if (!cra.entries.length) {
+        <p class="table-message">Aucune déclaration enregistrée.</p>
+      } @else {
+        <div class="table-scroll" role="region" tabindex="0" aria-label="Déclarations du CRA">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Date</th><th scope="col">Type</th><th scope="col">Activité</th>
+                <th scope="col">Projet</th><th scope="col">Fraction</th><th scope="col">Commentaire</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (entry of cra.entries; track entry.id) {
+                @let activity = result.activities.get(entry.activityId);
+                <tr>
+                  <td>{{ entry.date | date:'dd/MM/yyyy' }}</td>
+                  <td>{{ activity ? (activity.type === 'TRAVAIL' ? 'Travail' : 'Absence') : '—' }}</td>
+                  <td>{{ activity?.name ?? 'Activité n° ' + entry.activityId }}</td>
+                  <td>{{ entry.projectId === null ? '—' : (result.projects.get(entry.projectId) ?? 'Projet n° ' + entry.projectId) }}</td>
+                  <td>{{ fraction.format(entry.fraction) }} j</td>
+                  <td>{{ entry.comment || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+}

@@ -2,30 +2,25 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
-import { catchError, finalize, map, of, startWith, Subject, switchMap, timer } from 'rxjs';
-import { AuthService } from '../auth.service';
+import { catchError, finalize, map, of, startWith, Subject, switchMap } from 'rxjs';
 import type { CraStatus } from '../cra/cra.service';
+import { ManagerLayout } from './manager-layout';
 import { ManagerService, type SubmittedCra } from './manager.service';
 
 @Component({
   selector: 'app-manager',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe],
   templateUrl: './manager.html',
   styleUrls: ['../admin/admin-dashboard.css', '../admin/admin-page.css', './manager.css']
 })
 export class Manager implements OnInit {
-  private readonly auth = inject(AuthService);
   private readonly api = inject(ManagerService);
-  private readonly router = inject(Router);
+  private readonly layout = inject(ManagerLayout);
   private readonly destroyRef = inject(DestroyRef);
   private readonly queueRefresh = new Subject<void>();
   private readonly detailSelection = new Subject<SubmittedCra>();
   private readonly monthFormat = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' });
 
-  readonly user = this.auth.currentUser;
-  readonly initials = `${this.user?.firstName.charAt(0) ?? ''}${this.user?.lastName.charAt(0) ?? ''}`;
-  readonly navigationOpen = signal(false);
   readonly selected = signal<SubmittedCra | null>(null);
   readonly decision = signal<'validate' | 'reject' | null>(null);
   readonly deciding = signal(false);
@@ -57,14 +52,12 @@ export class Manager implements OnInit {
   ));
 
   ngOnInit(): void {
-    timer(new Date(this.auth.expiresAt)).pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.logout(true));
     this.api.catalog().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ projects, work, absences }) => {
         this.projects.set(new Map(projects.map(({ id, name }) => [id, name])));
         this.activities.set(new Map([...work, ...absences].map(({ id, name }) => [id, name])));
       },
-      error: () => this.logout(true)
+      error: () => this.layout.logout(true)
     });
   }
 
@@ -130,7 +123,7 @@ export class Manager implements OnInit {
   private handleDecisionError(error: HttpErrorResponse): void {
     switch (error.status) {
       case 400: this.decisionError.set('La demande est invalide. Pour un rejet, vérifiez le motif saisi.'); break;
-      case 401: this.logout(true); break;
+      case 401: this.layout.logout(true); break;
       case 403: this.decisionError.set('Vous n’êtes pas autorisé à traiter ce CRA.'); break;
       case 404: this.decisionError.set('Ce CRA est introuvable. Actualisez la file.'); this.refreshRequired.set(true); break;
       case 409: this.decisionError.set('Le CRA ne peut plus être traité dans son état actuel. Actualisez les données.'); this.refreshRequired.set(true); break;
@@ -139,15 +132,10 @@ export class Manager implements OnInit {
     }
   }
 
-  logout(expired = false): void {
-    this.auth.logout();
-    void this.router.navigate(['/login'], { replaceUrl: true, state: { sessionExpired: expired } });
-  }
-
   private readError(error: HttpErrorResponse, target: string): string {
     switch (error.status) {
       case 401:
-        this.logout(true);
+        this.layout.logout(true);
         return 'Votre session a expiré.';
       case 403: return `Vous n’avez pas accès à ${target === 'la file des CRA' ? 'cette file' : 'ce CRA'}.`;
       case 404: return 'La ressource demandée est introuvable.';

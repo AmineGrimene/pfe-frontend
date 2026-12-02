@@ -130,14 +130,3 @@ td.comment, .comment { overflow-wrap: anywhere; white-space: pre-wrap; }
   .calendar-grid .day { min-height: 58px; padding: 3px; }
   .day-total { font-size: 11px; }
 }
-.sidebar .unavailable {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  min-height: 42px;
-  padding: 8px 12px;
-  color: var(--muted);
-}
-
-.sidebar .unavailable small { font-size: 12px; }
