@@ -76,7 +76,7 @@ export class CraService {
   }
 
   private request<T>(method: string, path: string, body?: CraEntryInput) {
-    const token = this.auth.getCollaboratorToken();
+    const token = this.auth.getCollaboratorToken() ?? this.auth.getManagerToken();
     if (!token) return throwError(() => new HttpErrorResponse({ status: 401 }));
 
     return this.http.request<T>(method, `${this.url}${path}`, {

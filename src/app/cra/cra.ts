@@ -30,6 +30,8 @@ export class Cra implements OnInit {
   private readonly refresh = new Subject<void>();
 
   readonly user = this.auth.currentUser;
+  readonly isManager = this.user?.role === 'MANAGER';
+  readonly spaceTitle = this.isManager ? 'Espace manager' : 'Espace collaborateur';
   readonly initials = `${this.user?.firstName.charAt(0) ?? ''}${this.user?.lastName.charAt(0) ?? ''}`;
   readonly navigationOpen = signal(false);
   readonly display = signal<'calendar' | 'list'>('calendar');

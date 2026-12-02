@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { catchError, finalize, map, of, startWith, Subject, switchMap, timer } from 'rxjs';
 import { AuthService } from '../auth.service';
 import type { CraStatus } from '../cra/cra.service';
@@ -10,7 +10,7 @@ import { ManagerService, type SubmittedCra } from './manager.service';
 
 @Component({
   selector: 'app-manager',
-  imports: [DatePipe],
+  imports: [DatePipe, RouterLink],
   templateUrl: './manager.html',
   styleUrls: ['../admin/admin-dashboard.css', '../admin/admin-page.css', './manager.css']
 })

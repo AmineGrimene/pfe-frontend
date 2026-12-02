@@ -38,6 +38,11 @@ export const routes: Routes = [
       }
     ]
   },
+  {
+    path: 'manager/mon-cra',
+    canActivate: [requireRole('MANAGER')],
+    loadComponent: () => import('./cra/cra').then(m => m.Cra)
+  },
   { path: 'manager', canActivate: [requireRole('MANAGER')], loadComponent: () => import('./manager/manager').then(m => m.Manager) },
   {
     path: 'collaborateur',
