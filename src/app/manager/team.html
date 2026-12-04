@@ -69,6 +69,10 @@
           <h2 id="cra-period" class="period">{{ period(cra.year, cra.month) }}</h2>
           <span class="status" [attr.data-status]="cra.status">{{ statuses[cra.status] }}</span>
         </div>
+        <div class="form-actions">
+          <app-cra-pdf-export [year]="cra.year" [month]="cra.month" [userId]="result.member.id"
+                              (sessionExpired)="layout.logout(true)" />
+        </div>
         @if (cra.rejectionReason) {
           <p class="note"><strong>Motif du rejet</strong><br>{{ cra.rejectionReason }}</p>
         }

@@ -49,6 +49,16 @@ export class CraService {
     return this.request<CraResponse>('GET', `/cra/${year}/${month}`);
   }
 
+  exportPdf(year: number, month: number) {
+    const token = this.getToken();
+    if (!token) return throwError(() => new HttpErrorResponse({ status: 401 }));
+
+    return this.http.get(`${this.url}/cra/${year}/${month}/pdf`, {
+      responseType: 'blob',
+      headers: { Authorization: `Bearer ${token}` }
+    });
+  }
+
   history() {
     return this.request<CraSummary[]>('GET', '/cra');
   }
@@ -82,12 +92,16 @@ export class CraService {
   }
 
   private request<T>(method: string, path: string, body?: CraEntryInput) {
-    const token = this.auth.getCollaboratorToken() ?? this.auth.getManagerToken();
+    const token = this.getToken();
     if (!token) return throwError(() => new HttpErrorResponse({ status: 401 }));
 
     return this.http.request<T>(method, `${this.url}${path}`, {
       body,
       headers: { Authorization: `Bearer ${token}` }
     });
+  }
+
+  private getToken() {
+    return this.auth.getCollaboratorToken() ?? this.auth.getManagerToken();
   }
 }

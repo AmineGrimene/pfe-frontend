@@ -52,6 +52,10 @@
           <button type="button" [disabled]="saving()" [attr.aria-pressed]="display() === 'calendar'" (click)="display.set('calendar')">Calendrier</button>
           <button type="button" [disabled]="saving()" [attr.aria-pressed]="display() === 'list'" (click)="display.set('list')">Liste</button>
         </div>
+        @if (state.kind === 'ready') {
+          <app-cra-pdf-export [year]="state.cra.year" [month]="state.cra.month"
+                              (sessionExpired)="logout(true)" />
+        }
         @if (canSubmit() && !submissionOpen()) {
           <button type="button" class="primary" [disabled]="saving() || !!editor() || deleteId() !== null"
                   (click)="openSubmission()">Soumettre mon CRA</button>

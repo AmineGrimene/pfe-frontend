@@ -7,6 +7,7 @@ import { ActivatedRoute } from '@angular/router';
 import { catchError, EMPTY, finalize, map, merge, of, startWith, Subject, switchMap, tap, type Observable } from 'rxjs';
 import { CollaboratorLayout } from '../collaborator/collaborator-layout';
 import { ManagerLayout } from '../manager/manager-layout';
+import { CraPdfExport } from './cra-pdf-export';
 import { CraService, type ActivityLabel, type ActivityType, type CatalogLabel, type CraEntry, type CraEntryInput, type CraResponse, type CraStatus } from './cra.service';
 
 type CraView =
@@ -17,7 +18,7 @@ type CraView =
 
 @Component({
   selector: 'app-cra',
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [DatePipe, ReactiveFormsModule, CraPdfExport],
   templateUrl: './cra.html',
   styleUrls: ['../admin/admin-dashboard.css', '../admin/admin-page.css', './cra.css']
 })
@@ -341,7 +342,7 @@ export class Cra implements OnInit {
     });
   }
 
-  private logout(sessionExpired = false): void {
+  protected logout(sessionExpired = false): void {
     this.layout.logout(sessionExpired);
   }
 

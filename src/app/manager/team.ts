@@ -4,6 +4,7 @@ import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of, startWith, switchMap, type Observable } from 'rxjs';
+import { CraPdfExport } from '../cra/cra-pdf-export';
 import type { ActivityType, CraResponse, CraStatus } from '../cra/cra.service';
 import { ManagerLayout } from './manager-layout';
 import { ManagerService, type TeamCraSummary, type TeamMember } from './manager.service';
@@ -23,7 +24,7 @@ type TeamView =
 
 @Component({
   selector: 'app-team',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, CraPdfExport],
   templateUrl: './team.html',
   styleUrls: ['../admin/admin-page.css', './team.css']
 })

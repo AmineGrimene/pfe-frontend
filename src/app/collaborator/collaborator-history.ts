@@ -4,6 +4,7 @@ import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink, type ParamMap } from '@angular/router';
 import { catchError, combineLatest, map, of, startWith, Subject, switchMap, throwError } from 'rxjs';
+import { CraPdfExport } from '../cra/cra-pdf-export';
 import { CraService, type CatalogLabel, type CraResponse, type CraSummary } from '../cra/cra.service';
 import { craDays, craMonths, craStatusLabels } from './collaborator-cra';
 import { CollaboratorLayout } from './collaborator-layout';
@@ -16,14 +17,14 @@ type HistoryView =
 
 @Component({
   selector: 'app-collaborator-history',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, CraPdfExport],
   templateUrl: './collaborator-history.html',
   styleUrls: ['../admin/admin-page.css', './collaborator-pages.css']
 })
 export class CollaboratorHistory {
   private readonly service = inject(CraService);
   private readonly route = inject(ActivatedRoute);
-  private readonly layout = inject(CollaboratorLayout);
+  protected readonly layout = inject(CollaboratorLayout);
   private readonly refresh = new Subject<void>();
 
   readonly days = craDays;

@@ -34,6 +34,7 @@ export type TeamCraSummary = CraPeriod & Pick<CraResponse, 'status'> & { totalDe
 export class ManagerService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
+  private readonly url = 'http://localhost:8081/api';
 
   dashboard(year: number, month: number) {
     return this.request<ManagerDashboardResponse>('GET', `/manager/cra/dashboard/${year}/${month}`);
@@ -53,6 +54,16 @@ export class ManagerService {
 
   detail(item: ManagerCraKey) {
     return this.request<CraResponse>('GET', this.craPath(item));
+  }
+
+  exportPdf(item: ManagerCraKey) {
+    const token = this.auth.getManagerToken();
+    if (!token) return throwError(() => new HttpErrorResponse({ status: 401 }));
+
+    return this.http.get(`${this.url}${this.craPath(item)}/pdf`, {
+      responseType: 'blob',
+      headers: { Authorization: `Bearer ${token}` }
+    });
   }
 
   validate(item: SubmittedCra) {
@@ -84,7 +95,7 @@ export class ManagerService {
     const token = this.auth.getManagerToken();
     if (!token) return throwError(() => new HttpErrorResponse({ status: 401 }));
 
-    return this.http.request<T>(method, `http://localhost:8081/api${path}`, {
+    return this.http.request<T>(method, `${this.url}${path}`, {
       body,
       headers: { Authorization: `Bearer ${token}` }
     });

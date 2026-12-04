@@ -48,6 +48,9 @@
           @if (cra.rejectionReason) {
             <p class="rejection"><strong>Motif du rejet</strong><br>{{ cra.rejectionReason }}</p>
           }
+          <div class="form-actions">
+            <app-cra-pdf-export [year]="cra.year" [month]="cra.month" (sessionExpired)="layout.logout(true)" />
+          </div>
         </div>
         @if (cra.entries.length) {
           <div class="table-scroll" role="region" aria-label="Déclarations du CRA" tabindex="0">
