@@ -46,7 +46,8 @@ export const routes: Routes = [
     canActivateChild: [requireRole('MANAGER')],
     loadComponent: () => import('./manager/manager-layout').then(m => m.ManagerLayout),
     children: [
-      { path: '', pathMatch: 'full', loadComponent: () => import('./manager/manager').then(m => m.Manager) },
+      { path: '', pathMatch: 'full', loadComponent: () => import('./manager/manager-dashboard').then(m => m.ManagerDashboard) },
+      { path: 'validations', loadComponent: () => import('./manager/manager').then(m => m.Manager) },
       { path: 'mon-cra', loadComponent: () => import('./cra/cra').then(m => m.Cra) },
       { path: 'suivi-equipe', loadComponent: loadTeam },
       { path: 'suivi-equipe/:userId', loadComponent: loadTeam },

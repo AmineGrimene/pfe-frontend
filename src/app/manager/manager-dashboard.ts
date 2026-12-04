@@ -1,0 +1,105 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { BehaviorSubject, catchError, map, of, startWith, switchMap } from 'rxjs';
+import type { CraStatus } from '../cra/cra.service';
+import { ManagerLayout } from './manager-layout';
+import { ManagerService, type ManagerDashboardResponse } from './manager.service';
+
+type DashboardState =
+  | { kind: 'loading' }
+  | { kind: 'ready'; dashboard: ManagerDashboardResponse }
+  | { kind: 'error'; message: string };
+
+@Component({
+  selector: 'app-manager-dashboard',
+  imports: [RouterLink],
+  templateUrl: './manager-dashboard.html',
+  styleUrls: ['../admin/admin-page.css', './manager-dashboard.css']
+})
+export class ManagerDashboard {
+  private readonly api = inject(ManagerService);
+  private readonly layout = inject(ManagerLayout);
+  private readonly today = new Date();
+  private readonly period = new BehaviorSubject({
+    year: this.today.getFullYear(),
+    month: this.today.getMonth() + 1
+  });
+  private readonly percentage = new Intl.NumberFormat('fr-FR', {
+    style: 'percent',
+    maximumFractionDigits: 1
+  });
+
+  readonly years = Array.from({ length: 11 }, (_, index) => this.today.getFullYear() + 1 - index);
+  readonly months = [
+    'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+    'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'
+  ];
+  readonly labels: Record<CraStatus | 'NON_COMMENCE', string> = {
+    BROUILLON: 'Brouillon',
+    SOUMIS: 'Soumis',
+    REJETE: 'Rejeté',
+    VALIDE: 'Validé',
+    NON_COMMENCE: 'Non commencé'
+  };
+  private readonly statuses = ['BROUILLON', 'SOUMIS', 'REJETE', 'VALIDE', 'NON_COMMENCE'] as const;
+
+  readonly state = toSignal(this.period.pipe(
+    switchMap(({ year, month }) => this.api.dashboard(year, month).pipe(
+      map((dashboard): DashboardState => ({ kind: 'ready', dashboard })),
+      catchError((error: HttpErrorResponse) => of<DashboardState>({
+        kind: 'error',
+        message: this.errorMessage(error)
+      })),
+      startWith<DashboardState>({ kind: 'loading' })
+    ))
+  ), { requireSync: true });
+
+  readonly distribution = computed(() => {
+    const state = this.state();
+    if (state.kind !== 'ready') return [];
+
+    const { craCounts, withoutCraCount, directCollaboratorCount } = state.dashboard;
+    return this.statuses.map(status => {
+      const count = status === 'NON_COMMENCE' ? withoutCraCount : craCounts[status];
+      return {
+        status,
+        count,
+        width: directCollaboratorCount ? (count / directCollaboratorCount) * 100 : 0
+      };
+    });
+  });
+
+  readonly validationRate = computed(() => {
+    const state = this.state();
+    if (state.kind !== 'ready' || !state.dashboard.directCollaboratorCount) return '';
+    return this.percentage.format(state.dashboard.craCounts.VALIDE / state.dashboard.directCollaboratorCount);
+  });
+
+  get selectedPeriod() {
+    return this.period.value;
+  }
+
+  changePeriod(field: 'year' | 'month', value: string): void {
+    this.period.next({ ...this.selectedPeriod, [field]: Number(value) });
+  }
+
+  retry(): void {
+    this.period.next(this.selectedPeriod);
+  }
+
+  private errorMessage(error: HttpErrorResponse): string {
+    switch (error.status) {
+      case 401:
+        this.layout.logout(true);
+        return 'Votre session a expiré.';
+      case 403:
+        return 'Vous n’avez pas accès au tableau de bord.';
+      case 0:
+        return 'Impossible de joindre le serveur.';
+      default:
+        return 'Impossible de charger le tableau de bord pour cette période.';
+    }
+  }
+}

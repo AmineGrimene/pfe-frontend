@@ -19,12 +19,25 @@ export type TeamMember = Pick<UserProfile, 'id' | 'firstName' | 'lastName' | 'em
 type CraPeriod = Pick<CraResponse, 'year' | 'month'>;
 type ManagerCraKey = CraPeriod & Pick<SubmittedCra, 'userId'>;
 
+export interface ManagerDashboardResponse extends CraPeriod {
+  directCollaboratorCount: number;
+  craCounts: Record<CraStatus, number>;
+  withoutCraCount: number;
+  requiresAction: (Pick<SubmittedCra, 'userId' | 'firstName' | 'lastName'> & {
+    status: 'NON_COMMENCE' | 'BROUILLON' | 'REJETE';
+  })[];
+}
+
 export type TeamCraSummary = CraPeriod & Pick<CraResponse, 'status'> & { totalDeclaredDays: number };
 
 @Injectable({ providedIn: 'root' })
 export class ManagerService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
+
+  dashboard(year: number, month: number) {
+    return this.request<ManagerDashboardResponse>('GET', `/manager/cra/dashboard/${year}/${month}`);
+  }
 
   submitted() {
     return this.request<SubmittedCra[]>('GET', '/manager/cra/submitted');

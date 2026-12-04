@@ -1,0 +1,84 @@
+<section class="dashboard-page" aria-labelledby="dashboard-title">
+  <header class="page-title">
+    <h1 id="dashboard-title">Tableau de bord</h1>
+    <div class="period">
+      <label>
+        Mois
+        <select #month (change)="changePeriod('month', month.value)">
+          @for (label of months; track label; let index = $index) {
+            <option [value]="index + 1" [selected]="index + 1 === selectedPeriod.month">{{ label }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Année
+        <select #year (change)="changePeriod('year', year.value)">
+          @for (option of years; track option) {
+            <option [value]="option" [selected]="option === selectedPeriod.year">{{ option }}</option>
+          }
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <nav class="actions shortcuts" aria-label="Accès rapides">
+    <a routerLink="/manager/validations">CRA à valider</a>
+    <a routerLink="/manager/suivi-equipe">Suivi de l’équipe</a>
+  </nav>
+
+  @let result = state();
+  @if (result.kind === 'loading') {
+    <p class="card table-message" role="status">Chargement du tableau de bord…</p>
+  } @else if (result.kind === 'error') {
+    <div class="card table-message">
+      <p class="error" role="alert">{{ result.message }}</p>
+      <button type="button" (click)="retry()">Réessayer</button>
+    </div>
+  } @else {
+    @let dashboard = result.dashboard;
+    <dl class="statistics" aria-label="Indicateurs du mois">
+      <div class="card"><dt>Collaborateurs actifs</dt><dd>{{ dashboard.directCollaboratorCount }}</dd></div>
+      <div class="card pending"><dt>CRA à valider</dt><dd>{{ dashboard.craCounts.SOUMIS }}</dd></div>
+      <div class="card"><dt>CRA validés</dt><dd>{{ dashboard.craCounts.VALIDE }}</dd></div>
+      <div class="card"><dt>Collaborateurs sans CRA</dt><dd>{{ dashboard.withoutCraCount }}</dd></div>
+    </dl>
+
+    <div class="overview">
+      <section class="card panel">
+        <h2>Répartition des statuts</h2>
+        <ul class="distribution">
+          @for (item of distribution(); track item.status) {
+            <li [attr.data-status]="item.status">
+              <span>{{ labels[item.status] }}</span>
+              <div class="track" aria-hidden="true"><div class="fill" [style.width.%]="item.width"></div></div>
+              <strong>{{ item.count }}</strong>
+            </li>
+          }
+        </ul>
+      </section>
+      <section class="card panel">
+        <h2>Taux de validation</h2>
+        @if (dashboard.directCollaboratorCount) {
+          <p class="rate">{{ validationRate() }}</p>
+          <p class="muted">{{ dashboard.craCounts.VALIDE }} CRA validés sur {{ dashboard.directCollaboratorCount }} collaborateurs actifs.</p>
+        } @else {
+          <p class="muted">Aucun collaborateur actif.</p>
+        }
+      </section>
+    </div>
+
+    <section class="card panel">
+      <h2>Collaborateurs à suivre</h2>
+      <ul class="follow-up">
+        @for (member of dashboard.requiresAction; track member.userId) {
+          <li [attr.data-status]="member.status">
+            <a [routerLink]="['/manager/suivi-equipe', member.userId]">{{ member.firstName }} {{ member.lastName }}</a>
+            <span class="status">{{ labels[member.status] }}</span>
+          </li>
+        } @empty {
+          <li class="muted">Aucun collaborateur à suivre pour cette période.</li>
+        }
+      </ul>
+    </section>
+  }
+</section>
