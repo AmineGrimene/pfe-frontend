@@ -1,55 +1,3 @@
-@if (isManager) {
-  <ng-container [ngTemplateOutlet]="craContent" />
-} @else {
-<div class="dashboard">
-  <header class="topbar">
-    <div class="topbar-title">
-      <button #navigationToggle class="navigation-toggle" type="button"
-              aria-label="Menu de navigation" aria-controls="cra-navigation"
-              [attr.aria-expanded]="navigationOpen()" (click)="navigationOpen.set(!navigationOpen())">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
-      </button>
-      <span>Espace collaborateur</span>
-    </div>
-
-    <details #profile class="profile" (keydown.escape)="profile.open = false; profileToggle.focus()">
-      <summary #profileToggle>
-        <span class="avatar" aria-hidden="true">{{ initials }}</span>
-        <span class="profile-text">
-          <strong>{{ user?.firstName }} {{ user?.lastName }}</strong>
-          <span>Collaborateur</span>
-        </span>
-        <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-      </summary>
-      <div class="profile-menu">
-        <button type="button" (click)="logout()">Se déconnecter</button>
-      </div>
-    </details>
-  </header>
-
-  <aside id="cra-navigation" class="sidebar" [class.navigation-open]="navigationOpen()"
-         (keydown.escape)="navigationOpen.set(false); navigationToggle.focus()">
-    <div class="brand">
-      <img src="images/devoteam-logo.png" alt="" width="40" height="40">
-      <span>devoteam</span>
-      <strong>CRA</strong>
-    </div>
-    <nav aria-label="Espace collaborateur">
-      <a routerLink="/collaborateur" class="selected" aria-current="page"
-         (click)="navigationOpen.set(false)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6m-6 4h6m-6 4h4" /></svg>
-        Mon CRA
-      </a>
-    </nav>
-  </aside>
-
-  <main class="dashboard-content">
-    <ng-container [ngTemplateOutlet]="craContent" />
-  </main>
-</div>
-}
-
-<ng-template #craContent>
   <div class="page-content">
     <div class="page-heading">
       <h1>Mon CRA</h1>
@@ -314,4 +262,3 @@
       }
     }
   </div>
-</ng-template>

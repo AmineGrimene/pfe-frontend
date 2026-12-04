@@ -1,0 +1,39 @@
+.period-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.period-controls select, .period-label { text-transform: capitalize; }
+.period-controls input { width: 7rem; }
+
+a { color: var(--accent-dark); }
+.shortcut { display: inline-block; margin-bottom: 20px; font-weight: 600; }
+:is(a, .table-scroll):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.indicators {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 16px;
+  margin: 0 0 16px;
+}
+
+.indicators .card { padding: clamp(16px, 2.5vw, 24px); }
+.indicators dt { font-weight: 600; }
+.indicators dd { margin: 8px 0 0; font-size: clamp(24px, 4vw, 36px); font-weight: 700; }
+
+.status[data-status='SOUMIS'] { background: #eaf1fc; color: #274c7b; }
+.status[data-status='REJETE'] { background: var(--accent-light); color: var(--accent-dark); }
+.status[data-status='VALIDE'] { background: #e6f5ed; color: #216842; }
+.rejection { margin-bottom: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.empty { margin: 0; color: var(--muted); }
+
+.history-list { margin: 0; padding: 0; list-style: none; }
+.history-list li + li { border-top: 1px solid var(--line); }
+.history-list a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  text-decoration: none;
+}
+.history-list a:hover { background: var(--accent-light); }
+.history-list a:hover strong { text-decoration: underline; }
+.table-scroll td:last-child { min-width: 140px; white-space: pre-wrap; overflow-wrap: anywhere; }

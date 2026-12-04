@@ -1,0 +1,77 @@
+<section class="page-content" aria-labelledby="history-title">
+  @if (isDetail) {
+    <a class="shortcut" routerLink="/collaborateur/historique">Retour à l’historique</a>
+  }
+  <header class="page-title">
+    <h1 id="history-title">{{ isDetail ? 'Détail du CRA' : 'Mon historique' }}</h1>
+  </header>
+
+  @let result = view();
+  @switch (result.kind) {
+    @case ('loading') {
+      <p class="card table-message" role="status">Chargement…</p>
+    }
+    @case ('error') {
+      <div class="card table-message">
+        <p class="error" role="alert">{{ result.message }}</p>
+        <button type="button" (click)="retry()">Réessayer</button>
+      </div>
+    }
+    @case ('list') {
+      <div class="card">
+        @if (result.items.length) {
+          <ul class="history-list" aria-label="CRA personnels">
+            @for (item of result.items; track item.year * 12 + item.month) {
+              <li>
+                <a [routerLink]="['/collaborateur/historique', item.year, item.month]">
+                  <strong class="period-label">{{ period(item.year, item.month) }}</strong>
+                  <span class="status" [attr.data-status]="item.status">{{ statuses[item.status] }}</span>
+                  <span>{{ days.format(item.totalDeclaredDays) }} j déclarés</span>
+                </a>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="table-message">Aucun CRA enregistré.</p>
+        }
+      </div>
+    }
+    @case ('detail') {
+      @let cra = result.cra;
+      <section class="card" aria-labelledby="history-period">
+        <div class="table-message">
+          <h2 id="history-period" class="period-label">{{ period(cra.year, cra.month) }}</h2>
+          <span class="status" [attr.data-status]="cra.status">{{ statuses[cra.status] }}</span>
+          @if (cra.validatedAt) {
+            <p>Validé le {{ cra.validatedAt | date:'dd/MM/yyyy' }}</p>
+          }
+          @if (cra.rejectionReason) {
+            <p class="rejection"><strong>Motif du rejet</strong><br>{{ cra.rejectionReason }}</p>
+          }
+        </div>
+        @if (cra.entries.length) {
+          <div class="table-scroll" role="region" aria-label="Déclarations du CRA" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col">Date</th><th scope="col">Projet</th><th scope="col">Activité</th><th scope="col">Fraction</th><th scope="col">Commentaire</th></tr>
+              </thead>
+              <tbody>
+                @for (entry of cra.entries; track entry.id) {
+                  <tr>
+                    <td>{{ entry.date | date:'dd/MM/yyyy' }}</td>
+                    <td>{{ entry.projectId === null ? '—' : (result.projects.get(entry.projectId) ?? 'Projet n° ' + entry.projectId) }}</td>
+                    <td>{{ result.activities.get(entry.activityId) ?? 'Activité n° ' + entry.activityId }}</td>
+                    <td>{{ days.format(entry.fraction) }} j</td>
+                    <td>{{ entry.comment || '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="table-message">Aucune déclaration enregistrée.</p>
+        }
+      </section>
+    }
+  }
+</section>

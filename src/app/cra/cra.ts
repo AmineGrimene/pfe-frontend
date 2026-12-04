@@ -1,11 +1,11 @@
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { catchError, EMPTY, finalize, map, merge, of, startWith, Subject, switchMap, tap, timer, type Observable } from 'rxjs';
-import { AuthService } from '../auth.service';
+import { ActivatedRoute } from '@angular/router';
+import { catchError, EMPTY, finalize, map, merge, of, startWith, Subject, switchMap, tap, type Observable } from 'rxjs';
+import { CollaboratorLayout } from '../collaborator/collaborator-layout';
 import { ManagerLayout } from '../manager/manager-layout';
 import { CraService, type ActivityLabel, type ActivityType, type CatalogLabel, type CraEntry, type CraEntryInput, type CraResponse, type CraStatus } from './cra.service';
 
@@ -17,24 +17,19 @@ type CraView =
 
 @Component({
   selector: 'app-cra',
-  imports: [DatePipe, NgTemplateOutlet, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule],
   templateUrl: './cra.html',
   styleUrls: ['../admin/admin-dashboard.css', '../admin/admin-page.css', './cra.css']
 })
 export class Cra implements OnInit {
-  private readonly auth = inject(AuthService);
   private readonly service = inject(CraService);
-  private readonly router = inject(Router);
-  private readonly managerLayout = inject(ManagerLayout, { optional: true });
+  private readonly layout = inject(ManagerLayout, { optional: true }) ?? inject(CollaboratorLayout);
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
   private readonly today = new Date();
+  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
   private readonly refresh = new Subject<void>();
 
-  readonly user = this.auth.currentUser;
-  readonly isManager = this.user?.role === 'MANAGER';
-  readonly initials = `${this.user?.firstName.charAt(0) ?? ''}${this.user?.lastName.charAt(0) ?? ''}`;
-  readonly navigationOpen = signal(false);
   readonly display = signal<'calendar' | 'list'>('calendar');
   readonly selectedDate = signal('');
   readonly weekdays = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
@@ -70,8 +65,8 @@ export class Cra implements OnInit {
   readonly requiresProject = computed(() => this.activityTypes().get(this.activityId() ?? 0) === 'TRAVAIL');
 
   readonly period = this.fb.nonNullable.group({
-    month: this.today.getMonth() + 1,
-    year: [this.today.getFullYear(), [
+    month: this.initialPeriodValue('month', 12, this.today.getMonth() + 1),
+    year: [this.initialPeriodValue('year', 9999, this.today.getFullYear()), [
       Validators.required, Validators.min(1), Validators.max(9999), Validators.pattern(/^\d+$/)
     ]]
   });
@@ -327,12 +322,6 @@ export class Cra implements OnInit {
   }
 
   ngOnInit(): void {
-    if (!this.managerLayout) {
-      timer(new Date(this.auth.expiresAt)).pipe(
-        takeUntilDestroyed(this.destroyRef)
-      ).subscribe(() => this.logout(true));
-    }
-
     this.service.catalog().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: ({ projects, work, absences }) => {
         this.activities.set({ work, absences });
@@ -352,12 +341,13 @@ export class Cra implements OnInit {
     });
   }
 
-  logout(sessionExpired = false): void {
-    if (this.managerLayout) {
-      this.managerLayout.logout(sessionExpired);
-      return;
-    }
-    this.auth.logout();
-    void this.router.navigate(['/login'], { replaceUrl: true, state: { sessionExpired } });
+  private logout(sessionExpired = false): void {
+    this.layout.logout(sessionExpired);
+  }
+
+  private initialPeriodValue(key: 'year' | 'month', max: number, fallback: number): number {
+    if (this.layout instanceof ManagerLayout) return fallback;
+    const value = Number(this.query.get(key));
+    return Number.isInteger(value) && value >= 1 && value <= max ? value : fallback;
   }
 }

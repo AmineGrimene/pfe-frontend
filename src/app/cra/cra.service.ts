@@ -28,6 +28,8 @@ export interface CraResponse {
   validatedAt: string | null;
 }
 
+export type CraSummary = Pick<CraResponse, 'year' | 'month' | 'status'> & { totalDeclaredDays: number };
+
 export interface CatalogLabel {
   id: number;
   name: string;
@@ -45,6 +47,10 @@ export class CraService {
 
   read(year: number, month: number) {
     return this.request<CraResponse>('GET', `/cra/${year}/${month}`);
+  }
+
+  history() {
+    return this.request<CraSummary[]>('GET', '/cra');
   }
 
   submit(year: number, month: number) {

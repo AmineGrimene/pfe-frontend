@@ -57,7 +57,14 @@ export const routes: Routes = [
   {
     path: 'collaborateur',
     canActivate: [requireRole('COLLABORATEUR')],
-    loadComponent: () => import('./cra/cra').then(m => m.Cra)
+    canActivateChild: [requireRole('COLLABORATEUR')],
+    loadComponent: () => import('./collaborator/collaborator-layout').then(m => m.CollaboratorLayout),
+    children: [
+      { path: '', pathMatch: 'full', loadComponent: () => import('./collaborator/collaborator-dashboard').then(m => m.CollaboratorDashboard) },
+      { path: 'mon-cra', loadComponent: () => import('./cra/cra').then(m => m.Cra) },
+      { path: 'historique', loadComponent: () => import('./collaborator/collaborator-history').then(m => m.CollaboratorHistory) },
+      { path: 'historique/:year/:month', loadComponent: () => import('./collaborator/collaborator-history').then(m => m.CollaboratorHistory) }
+    ]
   },
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: '**', redirectTo: 'login' }
