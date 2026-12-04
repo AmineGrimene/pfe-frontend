@@ -1,0 +1,40 @@
+<main class="page-content" aria-labelledby="overview-title">
+  <header class="page-title">
+    <h1 id="overview-title">Tableau de bord</h1>
+  </header>
+
+  @let result = view();
+  @if (result.kind === 'loading') {
+    <p class="card table-message" role="status">Chargement des statistiques…</p>
+  } @else if (result.kind === 'error') {
+    <div class="card table-message">
+      <p class="error" role="alert">{{ result.message }}</p>
+      <button type="button" (click)="retry()">Réessayer</button>
+    </div>
+  } @else {
+    <div class="overview-grid">
+      @for (card of result.stats.cards; track card.link) {
+        <section class="card table-message">
+          <h2>{{ card.title }}</h2>
+          <dl class="counts">
+            <div><dt>Total</dt><dd>{{ card.total }}</dd></div>
+            <div><dt>En activité</dt><dd>{{ card.active }}</dd></div>
+          </dl>
+          @if (card.total === 0) {
+            <p class="empty">La liste est vide.</p>
+          }
+          <a [routerLink]="card.link">{{ card.action }}</a>
+        </section>
+      }
+    </div>
+
+    <section class="card table-message">
+      <h2>Utilisateurs par rôle</h2>
+      <dl class="counts roles">
+        @for (role of roles; track role.key) {
+          <div><dt>{{ role.label }}</dt><dd>{{ result.stats.byRole[role.key] }}</dd></div>
+        }
+      </dl>
+    </section>
+  }
+</main>

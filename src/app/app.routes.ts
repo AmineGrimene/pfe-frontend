@@ -26,7 +26,7 @@ export const routes: Routes = [
     canActivateChild: [requireRole('ADMIN')],
     loadComponent: () => import('./admin/admin').then(m => m.Admin),
     children: [
-      { path: '', redirectTo: 'users', pathMatch: 'full' },
+      { path: '', pathMatch: 'full', loadComponent: () => import('./admin/admin-overview').then(m => m.AdminOverview) },
       { path: 'users', loadComponent: () => import('./users/users').then(m => m.Users) },
       {
         path: 'projects',

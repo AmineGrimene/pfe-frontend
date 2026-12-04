@@ -5,7 +5,7 @@ import { Observable, tap } from 'rxjs';
 export type Role = 'ADMIN' | 'MANAGER' | 'COLLABORATEUR';
 
 export const ROLE_HOME: Record<Role, string> = {
-  ADMIN: '/admin/users',
+  ADMIN: '/admin',
   MANAGER: '/manager',
   COLLABORATEUR: '/collaborateur'
 };

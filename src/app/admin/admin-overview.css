@@ -1,0 +1,13 @@
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.counts { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 0 0 16px; }
+.counts.roles { margin-bottom: 0; }
+.counts dt, .empty { color: var(--muted); }
+.counts dd { margin: 4px 0 0; font-size: clamp(24px, 4vw, 36px); font-weight: 700; }
+a { color: var(--accent-dark); font-weight: 600; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

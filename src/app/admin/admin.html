@@ -32,6 +32,11 @@
       <strong>CRA</strong>
     </div>
     <nav aria-label="Administration">
+      <a routerLink="/admin" routerLinkActive="selected" [routerLinkActiveOptions]="{ exact: true }"
+         ariaCurrentWhenActive="page" (click)="navigationOpen.set(false)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M8 16v-4m4 4V8m4 8v-6" /></svg>
+        Tableau de bord
+      </a>
       <a routerLink="/admin/users" routerLinkActive="selected" ariaCurrentWhenActive="page"
          (click)="navigationOpen.set(false)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" /><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m1-15a3 3 0 0 1 0 6m2 3a4 4 0 0 1 3 4v2" /></svg>
