@@ -1,9 +1,9 @@
 :host { display: block; }
 
-main {
+.page-content {
   max-width: 1280px;
   margin: auto;
-  padding-inline: clamp(16px, 4vw, 48px);
+  padding: clamp(20px, 4vw, 48px);
 }
 
 .page-title, .actions {
@@ -17,7 +17,6 @@ main {
   flex-wrap: wrap;
 }
 
-main { padding-block: clamp(24px, 5vw, 56px); }
 .page-title { margin-bottom: 24px; }
 h1 { margin: 0; font-size: clamp(26px, 4vw, 40px); line-height: 1.15; }
 h2 { margin: 0 0 20px; font-size: 22px; }

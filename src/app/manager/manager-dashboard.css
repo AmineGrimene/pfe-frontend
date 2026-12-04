@@ -1,9 +1,3 @@
-.dashboard-page {
-  max-width: 1280px;
-  margin: auto;
-  padding: clamp(20px, 4vw, 48px);
-}
-
 .period, .shortcuts {
   display: flex;
   flex-wrap: wrap;

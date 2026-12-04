@@ -2,6 +2,7 @@
 @let userId = params().get('userId');
 @let isDetail = params().has('year');
 
+<div class="page-content">
 @if (userId !== null) {
   <a class="back" [routerLink]="isDetail ? ['/manager/suivi-equipe', userId] : ['/manager/suivi-equipe']">
     {{ isDetail ? 'Retour à l’historique' : 'Retour aux collaborateurs' }}
@@ -114,3 +115,4 @@
     </section>
   }
 }
+</div>
