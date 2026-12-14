@@ -1,17 +1,18 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, inject, OnInit, signal, type WritableSignal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal, type WritableSignal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize, Observable } from 'rxjs';
 import { AuthService, type Role } from '../auth.service';
+import { matchesSearch, searchTerms } from '../admin/list-search';
 import { type User, UsersService } from './users.service';
 
 @Component({
   selector: 'app-users',
   imports: [ReactiveFormsModule],
   templateUrl: './users.html',
-  styleUrl: '../admin/admin-page.css'
+  styleUrls: ['../admin/admin-page.css', '../admin/admin-list.css']
 })
 export class Users implements OnInit {
   protected readonly auth = inject(AuthService);
@@ -21,6 +22,19 @@ export class Users implements OnInit {
   private readonly fb = inject(FormBuilder);
 
   readonly users = signal<User[]>([]);
+  readonly query = signal('');
+  readonly roleFilter = signal('');
+  readonly statusFilter = signal('');
+  readonly filteredUsers = computed(() => {
+    const terms = searchTerms(this.query());
+    const role = this.roleFilter();
+    const status = this.statusFilter();
+    return this.users().filter(user =>
+      (!role || user.role === role) &&
+      (!status || user.active === (status === 'active')) &&
+      matchesSearch(terms, `${user.firstName} ${user.lastName} ${user.email}`)
+    );
+  });
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly listError = signal('');
@@ -38,6 +52,12 @@ export class Users implements OnInit {
 
   ngOnInit(): void {
     this.loadUsers();
+  }
+
+  resetFilters(): void {
+    this.query.set('');
+    this.roleFilter.set('');
+    this.statusFilter.set('');
   }
 
   logout(): void {

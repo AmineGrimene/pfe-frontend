@@ -22,9 +22,9 @@ export class CatalogService {
   private readonly auth = inject(AuthService);
   private readonly url = 'http://localhost:8081/api/admin';
 
-  list(resource: CatalogResource): Observable<CatalogItem[]> {
+  list(resource: CatalogResource, includeAbsences = false): Observable<CatalogItem[]> {
     const items = this.request<CatalogItem[]>('GET', resource);
-    if (resource === 'activities') {
+    if (resource === 'activities' && !includeAbsences) {
       return items.pipe(map(activities => activities.filter(activity => activity.type === 'TRAVAIL')));
     }
 

@@ -1,17 +1,18 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize, Observable } from 'rxjs';
 import { AuthService } from '../auth.service';
 import { CatalogService, type CatalogItem, type CatalogResource } from './catalog.service';
+import { matchesSearch, searchTerms } from './list-search';
 
 @Component({
   selector: 'app-catalog',
   imports: [ReactiveFormsModule],
   templateUrl: './catalog.html',
-  styleUrls: ['./admin-page.css', './catalog.css']
+  styleUrls: ['./admin-page.css', './admin-list.css', './catalog.css']
 })
 export class Catalog implements OnInit {
   private readonly route = inject(ActivatedRoute);
@@ -27,6 +28,19 @@ export class Catalog implements OnInit {
   readonly editLabel = this.isProjects ? 'Modifier le projet' : 'Modifier l’activité';
   readonly emptyLabel = this.isProjects ? 'Aucun projet.' : 'Aucune activité.';
   readonly items = signal<CatalogItem[]>([]);
+  readonly query = signal('');
+  readonly typeFilter = signal('');
+  readonly statusFilter = signal('');
+  readonly filteredItems = computed(() => {
+    const terms = searchTerms(this.query());
+    const type = this.typeFilter();
+    const status = this.statusFilter();
+    return this.items().filter(item =>
+      (!type || item.type === type) &&
+      (!status || item.active === (status === 'active')) &&
+      matchesSearch(terms, `${item.name} ${item.description ?? ''}`)
+    );
+  });
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly listError = signal('');
@@ -42,10 +56,16 @@ export class Catalog implements OnInit {
     this.load();
   }
 
+  resetFilters(): void {
+    this.query.set('');
+    this.typeFilter.set('');
+    this.statusFilter.set('');
+  }
+
   load(): void {
     this.listError.set('');
     this.loading.set(true);
-    this.service.list(this.resource).pipe(
+    this.service.list(this.resource, !this.isProjects).pipe(
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.loading.set(false))
     ).subscribe({
@@ -90,7 +110,9 @@ export class Catalog implements OnInit {
     if (this.saving() || this.formOpen()) return;
 
     this.save(this.service.setActive(this.resource, item.id, !item.active), updated => {
-      this.items.update(items => items.map(item => item.id === updated.id ? updated : item));
+      this.items.update(items => items.map(current =>
+        current.id === updated.id ? { ...current, ...updated } : current
+      ));
     });
   }
 

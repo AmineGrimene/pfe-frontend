@@ -1,0 +1,63 @@
+.filters, .results, .identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.filters, .results { flex-wrap: wrap; padding-inline: clamp(14px, 2vw, 24px); }
+.filters { padding-top: 20px; }
+.filters select { width: auto; max-width: 100%; }
+.filters :is(select, input) { border-radius: 11px; border-color: #ddd6dd; }
+.search { position: relative; flex: 1 1 260px; min-width: 0; }
+.search input { padding-left: 42px; }
+.search svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: #756673; }
+svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.results { justify-content: space-between; min-height: 52px; padding-block: 8px; }
+.results, .empty, small { color: #625763; font-size: 14px; }
+.results button { padding: 6px 10px; border-color: transparent; }
+.empty { margin: 0; padding: 32px 20px; text-align: center; border-top: 1px solid #eee8ee; }
+
+.table-scroll { border-radius: 0 0 18px 18px; }
+.table-scroll:focus-visible { outline: 2px solid #a91e43; }
+th { color: #66414f; font-size: 14px; border-top: 1px solid #f0dce3; }
+th, td { padding: 14px clamp(12px, 1.5vw, 22px); }
+td { overflow-wrap: anywhere; }
+td:nth-child(2) { min-width: 180px; }
+td:nth-child(3) { white-space: nowrap; }
+th:last-child, td:last-child { width: 1%; text-align: right; }
+tbody tr:hover, tbody tr:focus-within { background: #fff9fb; }
+td .actions { gap: 8px; justify-content: flex-end; }
+td button { font-size: 14px; }
+.identity { min-width: 168px; }
+.identity small { display: block; margin-top: 3px; }
+.symbol {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #fff0f4;
+  color: #85213c;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.avatar { border-radius: 50%; }
+.status { font-size: 14px; font-weight: 600; }
+
+@media (max-width: 640px) {
+  .filters { gap: 8px; padding-top: 14px; }
+  .search { flex-basis: 100%; }
+  .filters select { flex: 1 1 145px; }
+  td .actions { flex-direction: column; align-items: stretch; }
+}

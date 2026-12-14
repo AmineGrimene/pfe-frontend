@@ -51,41 +51,73 @@
     } @else if (users().length === 0) {
       <p class="table-message">Aucun utilisateur.</p>
     } @else {
-      <div class="table-scroll">
-        <table aria-label="Utilisateurs">
-          <thead>
-            <tr>
-              <th scope="col">Prénom</th>
-              <th scope="col">Nom</th>
-              <th scope="col">E-mail</th>
-              <th scope="col">Rôle</th>
-              <th scope="col">Statut</th>
-              <th scope="col">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (user of users(); track user.id) {
-              <tr>
-                <td>{{ user.firstName }}</td>
-                <td>{{ user.lastName }}</td>
-                <td>{{ user.email }}</td>
-                <td>{{ user.role }}</td>
-                <td><span class="status" [class.active]="user.active">{{ user.active ? 'Actif' : 'Inactif' }}</span></td>
-                <td>
-                  <div class="actions">
-                    <button type="button" (click)="openForm(user)" [disabled]="formOpen() || saving()">Modifier</button>
-                    @if (!user.active || user.id !== auth.currentUserId) {
-                      <button type="button" (click)="toggleStatus(user)" [disabled]="formOpen() || saving()">
-                        {{ user.active ? 'Désactiver' : 'Activer' }}
-                      </button>
-                    }
-                  </div>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+      @let rows = filteredUsers();
+      <div class="filters" role="search" aria-label="Recherche et filtres">
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+          <input #search type="search" aria-label="Rechercher par prénom, nom ou e-mail"
+                 placeholder="Prénom, nom ou e-mail" [value]="query()" (input)="query.set(search.value)">
+        </label>
+        <select #role aria-label="Filtrer par rôle" [value]="roleFilter()" (change)="roleFilter.set(role.value)">
+          <option value="">Tous les rôles</option>
+          <option value="ADMIN">Administrateurs</option>
+          <option value="MANAGER">Managers</option>
+          <option value="COLLABORATEUR">Collaborateurs</option>
+        </select>
+        <select #status aria-label="Filtrer par statut" [value]="statusFilter()" (change)="statusFilter.set(status.value)">
+          <option value="">Tous les statuts</option>
+          <option value="active">Actifs</option>
+          <option value="inactive">Inactifs</option>
+        </select>
       </div>
+      <div class="results">
+        <span role="status">{{ rows.length }} {{ rows.length === 1 ? 'utilisateur affiché' : 'utilisateurs affichés' }} sur {{ users().length }}</span>
+        @if (query() || roleFilter() || statusFilter()) {
+          <button type="button" (click)="resetFilters(); search.focus()">Réinitialiser</button>
+        }
+      </div>
+      @if (!rows.length) {
+        <p class="empty">Aucun résultat pour ces critères. Modifiez la recherche ou réinitialisez les filtres.</p>
+      } @else {
+        <div class="table-scroll" role="region" aria-label="Résultats" tabindex="0">
+          <table aria-label="Utilisateurs">
+            <thead>
+              <tr>
+                <th scope="col">Utilisateur</th>
+                <th scope="col">E-mail</th>
+                <th scope="col">Rôle</th>
+                <th scope="col">Statut</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (user of rows; track user.id) {
+                <tr>
+                  <td>
+                    <div class="identity">
+                      <span class="symbol avatar" aria-hidden="true">{{ user.firstName.charAt(0) }}{{ user.lastName.charAt(0) }}</span>
+                      <strong>{{ user.firstName }} {{ user.lastName }}</strong>
+                    </div>
+                  </td>
+                  <td>{{ user.email }}</td>
+                  <td>{{ user.role }}</td>
+                  <td><span class="status" [class.active]="user.active">{{ user.active ? 'Actif' : 'Inactif' }}</span></td>
+                  <td>
+                    <div class="actions">
+                      <button type="button" (click)="openForm(user)" [disabled]="formOpen() || saving()">Modifier</button>
+                      @if (!user.active || user.id !== auth.currentUserId) {
+                        <button type="button" (click)="toggleStatus(user)" [disabled]="formOpen() || saving()">
+                          {{ user.active ? 'Désactiver' : 'Activer' }}
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
     }
   </section>
 </main>
