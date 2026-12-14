@@ -1,0 +1,111 @@
+<div class="page-content">
+  @let result = state();
+  @let tree = chart();
+  <div class="page-title">
+    <h1>Organisation</h1>
+    @if (result.kind === 'ready' && result.total) {
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input #search type="search" aria-label="Rechercher par nom ou prénom" placeholder="Rechercher un membre"
+               [value]="query()" (input)="query.set(search.value)" />
+      </label>
+    }
+  </div>
+
+  @if (result.kind === 'loading') {
+    <p class="card table-message" role="status">Chargement de l’organisation…</p>
+  } @else if (result.kind === 'error') {
+    <div class="card table-message">
+      <p class="error" role="alert">{{ result.message }}</p>
+      <button type="button" (click)="retry.next()">Réessayer</button>
+    </div>
+  } @else if (!result.total) {
+    <p class="card table-message" role="status">Aucun membre à afficher dans votre organisation.</p>
+  } @else if (tree && user) {
+    <div class="page-title">
+      <h2>{{ titles[user.role] }}</h2>
+      <span role="status">{{ tree.visible }} {{ tree.visible === 1 ? 'membre visible' : 'membres visibles' }} sur {{ result.total }}</span>
+      @if (user.role === 'ADMIN' && !tree.searching && tree.trees.length) {
+        <div class="actions" role="group" aria-label="Affichage des branches">
+          <button type="button" (click)="setAll(true)" [disabled]="tree.visible === result.total">Tout développer</button>
+          <button type="button" (click)="setAll(false)" [disabled]="tree.visible === result.roots.length">Tout replier</button>
+        </div>
+      }
+    </div>
+    @if (!tree.visible) {
+      <div class="card table-message">
+        <p>Aucun membre ne correspond à votre recherche.</p>
+        <button type="button" (click)="query.set('')">Effacer la recherche</button>
+      </div>
+    }
+    @for (root of tree.trees; track root.node.id) {
+      <section class="card chart" [attr.aria-label]="root.node.firstName + ' ' + root.node.lastName">
+        <ng-container *ngTemplateOutlet="person; context: { $implicit: root.node }" />
+        @if (root.columns.length) {
+          <div class="branches">
+            @for (column of root.columns; track $index) {
+              <div class="column">
+                <ng-container *ngTemplateOutlet="reports; context: { $implicit: column }" />
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+    @if (tree.admins.length) {
+      <h2>Administrateurs indépendants</h2>
+      <div class="independent">
+        @for (member of tree.admins; track member.id) {
+          <ng-container *ngTemplateOutlet="person; context: { $implicit: member }" />
+        }
+      </div>
+    }
+    @if (tree.independent.length) {
+      <h2>Utilisateurs sans manager</h2>
+      <div class="independent">
+        @for (member of tree.independent; track member.id) {
+          <ng-container *ngTemplateOutlet="person; context: { $implicit: member }" />
+        }
+      </div>
+    }
+  }
+</div>
+
+<ng-template #reports let-children>
+  <ul>
+    @for (child of children; track child.id) {
+      <li>
+        <ng-container *ngTemplateOutlet="person; context: { $implicit: child }" />
+        @if (child.children.length) {
+          <ng-container *ngTemplateOutlet="reports; context: { $implicit: child.children }" />
+        }
+      </li>
+    }
+  </ul>
+</ng-template>
+
+<ng-template #person let-member>
+  <article class="person" [class.lead]="member.directCount">
+    <div class="identity">
+      <span class="avatar" aria-hidden="true">{{ member.firstName.charAt(0) }}{{ member.lastName.charAt(0) }}</span>
+      <div>
+        <strong>{{ member.firstName }} {{ member.lastName }}</strong>
+        @if (member.id === user?.id) { <small>Vous</small> }
+        <div class="role">
+          {{ roleLabel(member.role) }}
+          @if (!member.active) { <span class="inactive">Inactif</span> }
+        </div>
+      </div>
+    </div>
+    @if (member.directCount) {
+      @let open = member.children.length === member.directCount;
+      <button type="button" [disabled]="chart()?.searching"
+              [attr.aria-expanded]="open"
+              [attr.aria-label]="(open ? 'Replier' : 'Développer') + ' l’équipe de ' + member.firstName + ' ' + member.lastName"
+              (click)="toggle(member)">
+        {{ member.directCount }} {{ member.directCount === 1 ? 'membre direct' : 'membres directs' }}
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    }
+  </article>
+</ng-template>

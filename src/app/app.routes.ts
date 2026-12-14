@@ -19,6 +19,7 @@ function requireRole(role: Role): CanActivateFn {
 
 const loadTeam = () => import('./manager/team').then(m => m.Team);
 const loadProfile = () => import('./profile/profile').then(m => m.Profile);
+const loadOrganization = () => import('./organization/organization').then(m => m.Organization);
 
 export const routes: Routes = [
   { path: 'login', loadComponent: () => import('./login/login').then(m => m.Login) },
@@ -27,6 +28,7 @@ export const routes: Routes = [
     canActivateChild: [requireRole('ADMIN')],
     loadComponent: () => import('./admin/admin').then(m => m.Admin),
     children: [
+      { path: 'organisation', loadComponent: loadOrganization },
       { path: 'mon-profil', loadComponent: loadProfile },
       { path: '', pathMatch: 'full', loadComponent: () => import('./admin/admin-overview').then(m => m.AdminOverview) },
       { path: 'users', loadComponent: () => import('./users/users').then(m => m.Users) },
@@ -48,6 +50,7 @@ export const routes: Routes = [
     canActivateChild: [requireRole('MANAGER')],
     loadComponent: () => import('./manager/manager-layout').then(m => m.ManagerLayout),
     children: [
+      { path: 'organisation', loadComponent: loadOrganization },
       { path: 'mon-profil', loadComponent: loadProfile },
       { path: '', pathMatch: 'full', loadComponent: () => import('./manager/manager-dashboard').then(m => m.ManagerDashboard) },
       { path: 'validations', loadComponent: () => import('./manager/manager').then(m => m.Manager) },
@@ -63,6 +66,7 @@ export const routes: Routes = [
     canActivateChild: [requireRole('COLLABORATEUR')],
     loadComponent: () => import('./collaborator/collaborator-layout').then(m => m.CollaboratorLayout),
     children: [
+      { path: 'organisation', loadComponent: loadOrganization },
       { path: 'mon-profil', loadComponent: loadProfile },
       { path: '', pathMatch: 'full', loadComponent: () => import('./collaborator/collaborator-dashboard').then(m => m.CollaboratorDashboard) },
       { path: 'mon-cra', loadComponent: () => import('./cra/cra').then(m => m.Cra) },
