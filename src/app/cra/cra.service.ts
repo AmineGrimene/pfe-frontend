@@ -17,6 +17,8 @@ export interface CraEntry {
 
 export type CraEntryInput = Omit<CraEntry, 'id'>;
 
+export type CraBatchInput = Omit<CraEntryInput, 'date'> & { dates: string[] };
+
 export interface CraResponse {
   id: number;
   year: number;
@@ -75,6 +77,10 @@ export class CraService {
     return this.request<CraEntry>('POST', `/cra/${year}/${month}/entries`, input);
   }
 
+  createBatch(year: number, month: number, input: CraBatchInput) {
+    return this.request<CraEntry[]>('POST', `/cra/${year}/${month}/entries/batch`, input);
+  }
+
   updateEntry(year: number, month: number, id: number, input: CraEntryInput) {
     return this.request<CraEntry>('PUT', `/cra/${year}/${month}/entries/${id}`, input);
   }
@@ -91,7 +97,7 @@ export class CraService {
     });
   }
 
-  private request<T>(method: string, path: string, body?: CraEntryInput) {
+  private request<T>(method: string, path: string, body?: CraEntryInput | CraBatchInput) {
     const token = this.getToken();
     if (!token) return throwError(() => new HttpErrorResponse({ status: 401 }));
 

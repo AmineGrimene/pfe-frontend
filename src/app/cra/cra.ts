@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, OnInit, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -80,6 +80,12 @@ export class Cra implements OnInit {
       const { year, month } = this.period.getRawValue();
       return this.service.read(year, month).pipe(
         map((cra): CraView => ({ kind: 'ready', cra })),
+        tap(state => {
+          if (this.brushMode() && state.kind === 'ready' && ['SOUMIS', 'VALIDE'].includes(state.cra.status)) {
+            this.brushMode.set(false);
+            this.clearDates();
+          }
+        }),
         startWith<CraView>({ kind: 'loading' }),
         catchError((error: HttpErrorResponse) => {
           if (error.status === 401) {
@@ -147,6 +153,292 @@ export class Cra implements OnInit {
       ?? days?.[0];
   });
 
+  readonly brushMode = signal(false);
+  readonly preview = signal(false);
+  readonly dates = signal(new Set<string>());
+  readonly batchNotice = signal('');
+  readonly batchWarning = signal('');
+  readonly feedback = signal('');
+  readonly eraser = signal(false);
+  readonly focusedDate = signal('');
+  readonly fractionLabels = ['¼', '½', '¾', '1 j'];
+  readonly values = toSignal(this.entryForm.valueChanges.pipe(tap(() => this.feedback.set(''))), { initialValue: this.entryForm.getRawValue() });
+
+  readonly selectedProjectName = computed(() =>
+    this.assignedProjects().find(project => project.id === this.values().projectId)?.name);
+
+  private readonly injector = inject(Injector);
+  private readonly firstCard = viewChild<ElementRef<HTMLButtonElement>>('activityCard');
+
+  readonly activityGroups = computed(() => [
+    { label: 'Travail', items: this.activities().work },
+    { label: 'Absence', items: this.activities().absences }
+  ]);
+
+  readonly favorites = computed(() => {
+    const { work, absences } = this.activities();
+    // On ties, alternate the two catalogues while preserving their order.
+    const available: ActivityLabel[] = [];
+    for (let i = 0; i < Math.max(work.length, absences.length); i++) {
+      if (work[i]) available.push(work[i]);
+      if (absences[i]) available.push(absences[i]);
+    }
+    const counts = new Map<number, number>();
+    const state = this.view();
+    if (state.kind === 'ready') {
+      for (const { activityId } of state.cra.entries) {
+        counts.set(activityId, (counts.get(activityId) ?? 0) + 1);
+      }
+    }
+    return available.sort((a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0)).slice(0, 3);
+  });
+
+  readonly cards = computed(() => {
+    const favorites = this.favorites();
+    const id = this.activityId();
+    if (id === null || favorites.some(item => item.id === id)) return favorites;
+    const selected = this.activityGroups().flatMap(group => group.items).find(item => item.id === id);
+    return selected ? [...favorites.slice(0, 2), selected] : favorites;
+  });
+
+  chooseActivity(menu: HTMLSelectElement): void {
+    if (!menu.value) return;
+    this.entryForm.controls.activityId.setValue(Number(menu.value));
+    menu.selectedIndex = 0;
+    afterNextRender(() => {
+      menu.parentElement?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus();
+    }, { injector: this.injector });
+  }
+
+  activityIcon(activity: ActivityLabel): string {
+    if (activity.type === 'ABSENCE') return 'M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4 M8 15h3';
+    if (/test|qualité|recette/i.test(activity.name)) return 'M9 12l3 3 9-10 M20 12v8H4V4h11';
+    if (/dévelop|develop|code|programmation/i.test(activity.name)) return 'M7 7l-5 5 5 5 M17 7l5 5-5 5 M14 4l-4 16';
+    return 'M3 7h18v13H3z M8 7V4h8v3 M3 12h18 M10 12v2h4v-2';
+  }
+
+  readonly commentTooLong = computed(() => Array.from(this.values().comment ?? '').length > 1000);
+  readonly brushReady = computed(() => {
+    const { activityId, fraction } = this.values();
+    return !!activityId && this.activityTypes().has(activityId) && this.fractions.includes(fraction ?? 0)
+      && (!this.requiresProject() || !!this.selectedProjectName()) && !this.commentTooLong();
+  });
+
+  private conflict(day: { key: string; total: number; entries: CraEntry[] }): string {
+    const { activityId, projectId, fraction = 1 } = this.values();
+    if (day.key > this.todayKey) return 'Date future';
+    if (!this.canAdd(day.key)) return 'CRA verrouillé';
+    if (day.total >= 1) return 'Journée complète';
+    if (day.total + fraction > 1) {
+      return 'Reste ' + this.fraction.format(1 - day.total) + ' j';
+    }
+    const project = this.requiresProject() ? projectId : null;
+    if (day.entries.some(entry => entry.activityId === activityId && entry.projectId === project)) {
+      return 'Activité déjà déclarée' + (project ? ' sur ce projet' : '');
+    }
+    return '';
+  }
+
+  readonly dayConflicts = computed(() => {
+    const reasons = new Map<string, string>();
+    if (this.brushMode()) {
+      for (const day of this.calendar()?.days ?? []) reasons.set(day.key, this.conflict(day));
+    }
+    return reasons;
+  });
+
+  readonly selection = computed(() => {
+    const fraction = this.values().fraction ?? 1;
+    const rows = (this.calendar()?.days ?? [])
+      .filter(day => this.dates().has(day.key))
+      .map(day => ({ day, error: this.dayConflicts().get(day.key) }));
+    const conflicts = rows.filter(row => row.error);
+    return { rows, conflicts, total: (rows.length - conflicts.length) * fraction };
+  });
+
+  readonly dateRanges = computed(() => {
+    const ranges: { first: number; last: number }[] = [];
+    for (const { day } of this.selection().rows) {
+      const previous = ranges.at(-1);
+      if (previous && previous.last + 1 === day.number) previous.last = day.number;
+      else ranges.push({ first: day.number, last: day.number });
+    }
+    return ranges.map(({ first, last }) => first === last ? String(first) : first + '–' + last).join(', ');
+  });
+
+  startBrush(): void {
+    this.closeActions();
+    this.brushMode.set(true);
+    this.focusedDate.set('');
+    this.entryForm.reset();
+    afterNextRender(() => this.firstCard()?.nativeElement.focus(), { injector: this.injector });
+    this.loadAssignedProjects();
+  }
+
+  clearDates(): void {
+    this.endStroke();
+    this.eraser.set(false);
+    this.feedback.set('');
+    this.dates.set(new Set());
+    this.preview.set(false);
+    this.actionError.set('');
+  }
+
+  private gesture?: {
+    id: number; grid: HTMLElement; start: string; wasSelected: boolean; erase: boolean; moved: boolean;
+    x: number; y: number; visited: Set<string>; refused: string[];
+  };
+
+  private paint(key: string, erase: boolean): string {
+    if (!this.brushMode() || this.saving() || this.preview()) return '';
+    const day = this.calendar()?.days.find(item => item.key === key);
+    if (!day) return '';
+    const selected = this.dates().has(key);
+    if ((erase && !selected) || (!erase && selected)) return '';
+    if (!erase) {
+      if (!this.brushReady()) return 'Choisissez une activité et, si nécessaire, un projet.';
+      const reason = this.conflict(day);
+      if (reason) return day.number + ' · ' + reason;
+    }
+    const dates = new Set(this.dates());
+    if (erase) dates.delete(key);
+    else dates.add(key);
+    this.dates.set(dates);
+    this.actionError.set('');
+    return '';
+  }
+
+  // Native clicks handle taps, keyboard activation and assistive technology.
+  activateDay(event: MouseEvent, key: string): void {
+    if (!this.brushMode()) return this.selectDay(key);
+    if (this.gesture) return;
+    // A captured mouse/pen stroke was already handled on the grid.
+    if (event.detail && event instanceof PointerEvent && event.pointerType !== 'touch') return;
+    this.feedback.set(this.paint(key, this.eraser() || this.dates().has(key)));
+  }
+
+  beginStroke(event: PointerEvent): void {
+    if (!this.brushMode() || this.preview() || this.saving() || this.gesture ||
+        event.pointerType === 'touch' || !event.isPrimary || event.button !== 0) return;
+    const start = (event.target as Element).closest<HTMLElement>('[data-date]')?.dataset['date'];
+    if (!start) return;
+    const grid = event.currentTarget as HTMLElement;
+    grid.setPointerCapture(event.pointerId);
+    this.feedback.set('');
+    this.gesture = {
+      id: event.pointerId, grid, start, wasSelected: this.dates().has(start), erase: this.eraser(), moved: false,
+      x: event.clientX, y: event.clientY, visited: new Set(), refused: []
+    };
+    this.visit(start);
+  }
+
+  private visit(key: string): void {
+    const stroke = this.gesture;
+    if (!stroke || stroke.visited.has(key)) return;
+    stroke.visited.add(key);
+    const reason = this.paint(key, stroke.erase);
+    if (reason) stroke.refused.push(reason);
+  }
+
+  moveStroke(event: PointerEvent): void {
+    const stroke = this.gesture;
+    if (!stroke || stroke.id !== event.pointerId) return;
+    const dx = event.clientX - stroke.x;
+    const dy = event.clientY - stroke.y;
+    // Sample between events so a fast swipe doesn't skip narrow cells.
+    const steps = Math.ceil(Math.hypot(dx, dy) / 12);
+    for (let i = 1; i <= steps; i++) {
+      const hit = document.elementFromPoint(stroke.x + dx * i / steps, stroke.y + dy * i / steps);
+      const cell = hit?.closest<HTMLElement>('[data-date]');
+      if (!cell || !stroke.grid.contains(cell)) continue;
+      const key = cell.dataset['date']!;
+      if (key !== stroke.start) stroke.moved = true;
+      this.visit(key);
+    }
+    stroke.x = event.clientX;
+    stroke.y = event.clientY;
+  }
+
+  endStroke(event?: PointerEvent): void {
+    const stroke = this.gesture;
+    if (!stroke || (event && event.pointerId !== stroke.id)) return;
+    if (event?.type === 'pointerup') {
+      this.moveStroke(event);
+      if (!stroke.moved && !stroke.erase && stroke.wasSelected) this.paint(stroke.start, true);
+      const errors = stroke.refused;
+      this.feedback.set(errors.length > 1 ? errors.length + ' dates indisponibles' : errors[0] ?? '');
+    }
+    this.gesture = undefined;
+    if (stroke.grid.hasPointerCapture(stroke.id)) stroke.grid.releasePointerCapture(stroke.id);
+  }
+
+  navigateDays(event: KeyboardEvent): void {
+    if (!this.brushMode()) return;
+    const offsets: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+    const step = offsets[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const grid = event.currentTarget as HTMLElement;
+    const days = Array.from(grid.querySelectorAll<HTMLButtonElement>('[data-date]'));
+    const index = days.indexOf(event.target as HTMLButtonElement);
+    days[index + step]?.focus();
+  }
+
+  removeConflicts(): void {
+    this.feedback.set('');
+    const dates = new Set(this.dates());
+    for (const { day } of this.selection().conflicts) dates.delete(day.key);
+    this.dates.set(dates);
+    if (!dates.size) this.preview.set(false);
+    this.actionError.set('');
+  }
+
+  saveBrush(details?: HTMLElement): void {
+    if (!this.brushMode() || this.saving() || this.gesture || !this.dates().size) return;
+    const { rows, conflicts } = this.selection();
+    if (conflicts.length || rows.length !== this.dates().size) return;
+    const fields = this.validatedFields();
+    if (!fields) return;
+    this.feedback.set('');
+    this.actionError.set('');
+    if (!this.preview()) {
+      this.preview.set(true);
+      afterNextRender(() => {
+        details?.querySelector('h2')?.focus({ preventScroll: true });
+        details?.scrollIntoView({ block: 'nearest' });
+      }, { injector: this.injector });
+      return;
+    }
+    const dates = rows.map(row => row.day.key);
+    const { year, month } = this.period.getRawValue();
+    this.saving.set(true);
+    this.batchWarning.set('');
+    this.service.createBatch(year, month, { dates, ...fields }).pipe(
+      takeUntilDestroyed(this.destroyRef), finalize(() => this.saving.set(false))
+    ).subscribe({
+      next: () => {
+        this.closeActions();
+        this.batchNotice.set(dates.length === 1 ? 'Déclaration enregistrée.' : dates.length + ' déclarations enregistrées.');
+        this.refresh.next();
+      },
+      error: (error: HttpErrorResponse) => {
+        if (error.status === 401) return this.logout(true);
+        if (error.status === 0 || error.status === 408 || error.status >= 500) {
+          this.batchWarning.set((error.error?.detail || 'Enregistrement incertain.') +
+            ' Vérifiez le CRA actualisé avant de réessayer.');
+          this.preview.set(false);
+          this.refresh.next();
+          return;
+        }
+        this.actionError.set(error.error?.detail || error.error?.title || this.mutationError(error, false));
+      }
+    });
+  }
+
+  reload(): void {
+    this.refresh.next();
+  }
+
   private get todayKey(): string {
     const today = new Date();
     return `${String(today.getFullYear()).padStart(4, '0')}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -171,8 +463,10 @@ export class Cra implements OnInit {
   }
 
   openEntry(entry?: CraEntry): void {
-    const date = this.selectedDay()?.key;
-    if (!date || !this.canAdd(date) || this.saving() || this.catalogLoading() || this.catalogUnavailable()) return;
+    const day = this.selectedDay();
+    if (!day || (!entry && day.total >= 1)) return;
+    const date = day.key;
+    if (!this.canAdd(date) || this.saving() || this.catalogLoading() || this.catalogUnavailable()) return;
     this.closeActions();
     this.editor.set({ date, id: entry?.id ?? null });
     this.entryForm.reset({
@@ -185,6 +479,10 @@ export class Cra implements OnInit {
   }
 
   closeActions(): void {
+    this.brushMode.set(false);
+    this.clearDates();
+    this.batchNotice.set('');
+    this.batchWarning.set('');
     this.editor.set(null);
     this.deleteId.set(null);
     this.submissionOpen.set(false);
@@ -211,10 +509,7 @@ export class Cra implements OnInit {
     this.runMutation(this.service.submit(year, month), this.selectedDay()?.key, true);
   }
 
-  saveEntry(): void {
-    const editor = this.editor();
-    const day = this.selectedDay();
-    if (!editor || !day || day.key !== editor.date || !this.canAdd(editor.date) || this.saving()) return;
+  private validatedFields(): Omit<CraEntryInput, 'date'> | undefined {
     const { activityId, projectId, fraction, comment } = this.entryForm.getRawValue();
     const type = activityId === null ? undefined : this.activityTypes().get(activityId);
     if (activityId === null || !type || !this.fractions.includes(fraction)) {
@@ -231,13 +526,22 @@ export class Cra implements OnInit {
       return;
     }
 
-    const input: CraEntryInput = {
-      date: editor.date,
+    return {
       activityId,
       projectId: type === 'ABSENCE' ? null : projectId,
       fraction,
       comment: comment.trim() || null
     };
+  }
+
+  saveEntry(): void {
+    const editor = this.editor();
+    const day = this.selectedDay();
+    if (!editor || !day || day.key !== editor.date || !this.canAdd(editor.date) || this.saving()) return;
+    const fields = this.validatedFields();
+    if (!fields) return;
+    const input: CraEntryInput = { date: editor.date, ...fields };
+    const { activityId, fraction } = fields;
     const otherEntries = day.entries.filter(entry => entry.id !== editor.id);
     if (otherEntries.some(entry => entry.activityId === activityId && entry.projectId === input.projectId)) {
       this.actionError.set('Cette activité est déjà déclarée pour ce jour et ce projet.');
