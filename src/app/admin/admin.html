@@ -19,6 +19,11 @@
         <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </summary>
       <div class="profile-menu">
+        <a routerLink="mon-profil" routerLinkActive="selected" ariaCurrentWhenActive="page"
+           (click)="profile.open = false; navigationOpen.set(false)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3" /><path d="M5 20v-1a7 6 0 0 1 14 0v1" /></svg>
+          Mon profil
+        </a>
         <button type="button" (click)="logout()">Se déconnecter</button>
       </div>
     </details>

@@ -140,6 +140,19 @@ summary::-webkit-details-marker { display: none; }
 }
 
 .profile-menu button { width: 100%; min-height: 40px; border-color: transparent; font-weight: 600; }
+.profile-menu a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  border-radius: 9px;
+  color: #28313b;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.profile-menu a:hover, .profile-menu a.selected { background: var(--accent-light); color: var(--accent-dark); }
 
 @media (max-width: 760px) {
   .dashboard { padding-inline-start: 0; }

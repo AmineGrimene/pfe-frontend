@@ -1,0 +1,20 @@
+<div class="page-content">
+  <h1 class="page-title">Mon profil</h1>
+  @if (user) {
+    <section class="card" aria-labelledby="profile-name">
+      <header>
+        <span class="avatar" aria-hidden="true">{{ initials }}</span>
+        <div>
+          <h2 id="profile-name">{{ user.firstName }} {{ user.lastName }}</h2>
+          <span class="role">{{ roleLabels[user.role] }}</span>
+        </div>
+      </header>
+      <dl>
+        <div><dt>Prénom</dt><dd>{{ user.firstName }}</dd></div>
+        <div><dt>Nom</dt><dd>{{ user.lastName }}</dd></div>
+        <div class="email"><dt>Adresse e-mail</dt><dd>{{ user.email }}</dd></div>
+      </dl>
+    </section>
+    <p>Pour modifier ces informations, contactez votre administrateur.</p>
+  }
+</div>
