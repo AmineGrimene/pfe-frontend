@@ -1,3 +1,4 @@
+import { Avatar } from '../avatar';
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -57,7 +58,7 @@ function normalize(value: string): string {
 @Component({
   selector: 'app-organization',
   standalone: true,
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, Avatar],
   templateUrl: './organization.html',
   styleUrls: ['../admin/admin-dashboard.css', '../admin/admin-page.css', './organization.css']
 })

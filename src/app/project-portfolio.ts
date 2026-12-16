@@ -1,3 +1,4 @@
+import { Avatar } from './avatar';
 import { Component, computed, DestroyRef, inject, input, OnInit, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -15,7 +16,7 @@ interface ProjectRow {
 
 @Component({
   selector: 'app-project-portfolio',
-  imports: [RouterLink],
+  imports: [RouterLink, Avatar],
   templateUrl: './project-portfolio.html',
   styleUrls: ['./admin/admin-page.css', './project-portfolio.css']
 })

@@ -87,7 +87,7 @@
 <ng-template #person let-member>
   <article class="person" [class.lead]="member.directCount">
     <div class="identity">
-      <span class="avatar" aria-hidden="true">{{ member.firstName.charAt(0) }}{{ member.lastName.charAt(0) }}</span>
+      <app-avatar class="avatar" [person]="member" />
       <div>
         <strong>{{ member.firstName }} {{ member.lastName }}</strong>
         @if (member.id === user?.id) { <small>Vous</small> }

@@ -126,9 +126,13 @@
       <section class="card">
         <h2>Mon équipe</h2>
         @if (team(); as group) {
-          <p>Manager direct · <strong>{{ group.manager || 'Non visible' }}</strong></p>
+          <p class="line">Manager direct
+            @if (group.manager; as manager) {
+              <strong><app-avatar [person]="manager" /> {{ manager.firstName }} {{ manager.lastName }}</strong>
+            } @else { Non visible }
+          </p>
           <div class="chips">
-            @for (initials of group.initials; track $index) { <span aria-hidden="true">{{ initials }}</span> }
+            @for (peer of group.peers; track peer.id) { <app-avatar [person]="peer" /> }
             {{ group.count }} {{ group.count === 1 ? 'collègue visible' : 'collègues visibles' }}
           </div>
         } @else { <p>{{ team() === undefined ? 'Chargement…' : 'Équipe indisponible.' }}</p> }

@@ -1,3 +1,4 @@
+import { Avatar } from '../avatar';
 import { injectReturnPeriod } from '../page-navigation';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject } from '@angular/core';
@@ -12,7 +13,7 @@ import { CollaboratorLayout } from './collaborator-layout';
 
 @Component({
   selector: 'app-collaborator-dashboard',
-  imports: [RouterLink, CraPdfExport],
+  imports: [RouterLink, CraPdfExport, Avatar],
   templateUrl: './collaborator-dashboard.html',
   styleUrls: ['../admin/admin-page.css', './collaborator-pages.css', './collaborator-dashboard.css']
 })
@@ -69,9 +70,9 @@ export class CollaboratorDashboard {
     const manager = members.find(m => m.id === managerId);
     const peers = members.filter(m => m.managerId === managerId && m.id !== this.layout.user?.id);
     return {
-      manager: manager ? [manager.firstName, manager.lastName].join(' ') : null,
+      manager,
       count: peers.length,
-      initials: peers.slice(0, 4).map(m => m.firstName.charAt(0) + m.lastName.charAt(0))
+      peers: peers.slice(0, 4)
     };
   })));
 

@@ -3,7 +3,7 @@
   @if (user) {
     @let org = organization();
     <section class="card identity" aria-labelledby="profile-name">
-      <span class="avatar" aria-hidden="true">{{ initials }}</span>
+      <app-avatar class="avatar" [person]="user" (unavailable)="photoFailed($event)" />
       <div>
         <h2 id="profile-name">{{ user.firstName }} {{ user.lastName }}</h2>
         <div class="badges">
@@ -18,8 +18,58 @@
           </svg>
           <span>{{ user.email }}</span>
         </div>
+        <input #photoPicker hidden type="file" accept="image/jpeg,image/png"
+               (change)="selectPhoto(photoPicker)">
+        <fieldset class="actions photo-actions" aria-label="Photo de profil"
+                  [disabled]="photoBusy() || saving() || changingPassword()">
+          <button type="button" (click)="photoPicker.click()" aria-describedby="photo-format">
+            {{ user.hasPhoto ? 'Modifier ma photo' : 'Ajouter une photo' }}
+          </button>
+          @if (user.hasPhoto) {
+            <button type="button" (click)="deletePhoto()">Supprimer ma photo</button>
+          }
+        </fieldset>
+        <small id="photo-format">JPEG ou PNG · 2 Mo maximum</small>
+        @if (photoBusy()) {
+          <p role="status">Mise à jour de la photo…</p>
+        } @else if (photoError()) {
+          <p class="error" role="alert">{{ photoError() }}</p>
+        } @else if (photoNotice()) {
+          <p class="success" role="status">{{ photoNotice() }}</p>
+        }
       </div>
+      @if (!editing()) {
+        <div class="edit-action">
+          <button type="button" (click)="editNames(true)" [disabled]="changingPassword() || photoBusy()">Modifier mes informations</button>
+          @if (saved()) { <p class="success" role="status">Informations enregistrées.</p> }
+        </div>
+      }
     </section>
+
+    @if (editing()) {
+      <form class="card settings" [formGroup]="names" (ngSubmit)="saveNames()" aria-labelledby="names-title">
+        <h2 id="names-title">Modifier mes informations</h2>
+        <fieldset class="fields" [disabled]="saving()">
+          <label>Prénom
+            <input formControlName="firstName" autocomplete="given-name" required maxlength="255">
+            @if (names.controls.firstName.touched && names.controls.firstName.invalid) {
+              <small class="error">Saisissez un prénom de 1 à 255 caractères.</small>
+            }
+          </label>
+          <label>Nom
+            <input formControlName="lastName" autocomplete="family-name" required maxlength="255">
+            @if (names.controls.lastName.touched && names.controls.lastName.invalid) {
+              <small class="error">Saisissez un nom de 1 à 255 caractères.</small>
+            }
+          </label>
+        </fieldset>
+        @if (nameError()) { <p class="error" role="alert">{{ nameError() }}</p> }
+        <div class="actions">
+          <button class="primary" type="submit" [disabled]="saving() || photoBusy()">{{ saving() ? 'Enregistrement…' : 'Enregistrer' }}</button>
+          <button type="button" (click)="editNames(false)" [disabled]="saving()">Annuler</button>
+        </div>
+      </form>
+    }
 
     <div class="panels">
       <section class="card panel" aria-labelledby="organization-title">
@@ -40,7 +90,11 @@
           <dl>
             <div>
               <dt>Manager direct</dt>
-              <dd>{{ org.manager || 'Non renseigné ou non visible' }}</dd>
+              <dd>
+                @if (org.manager; as manager) {
+                  <app-avatar [person]="manager" /> {{ manager.firstName }} {{ manager.lastName }}
+                } @else { Non renseigné ou non visible }
+              </dd>
             </div>
             @if (org.parent) {
               <div><dt>Responsable de mon manager</dt><dd>{{ org.parent }}</dd></div>
@@ -81,7 +135,51 @@
         </section>
       }
     </div>
-    <p class="note">Pour modifier vos informations, contactez votre administrateur.</p>
+    <section class="card settings" aria-labelledby="security-title">
+      <h2 id="security-title">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="4" y="10" width="16" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v3"/>
+        </svg>
+        Sécurité du compte
+      </h2>
+      <p>Après le changement, vous devrez vous reconnecter avec votre nouveau mot de passe.</p>
+      <form [formGroup]="passwords" (ngSubmit)="changePassword()">
+        @let fields = passwords.controls;
+        @let inputType = showPasswords() ? 'text' : 'password';
+        <fieldset class="fields" [disabled]="changingPassword()">
+          <label>Mot de passe actuel
+            <input [type]="inputType" formControlName="currentPassword" autocomplete="current-password" required>
+            @if (fields.currentPassword.touched && fields.currentPassword.invalid) {
+              <small class="error">Saisissez votre mot de passe actuel.</small>
+            }
+          </label>
+          <label>Nouveau mot de passe
+            <input [type]="inputType" formControlName="newPassword" autocomplete="new-password" required aria-describedby="password-rules">
+            <small id="password-rules" [class.error]="fields.newPassword.touched && fields.newPassword.invalid">
+              8 caractères minimum, 72 octets UTF-8 maximum.
+            </small>
+          </label>
+          <label>Confirmer le nouveau mot de passe
+            <input [type]="inputType" formControlName="confirmation" autocomplete="new-password" required>
+            @if (fields.confirmation.touched && fields.confirmation.invalid) {
+              <small class="error">Confirmez votre nouveau mot de passe.</small>
+            } @else if (fields.confirmation.touched && passwords.hasError('mismatch')) {
+              <small class="error">Les mots de passe ne correspondent pas.</small>
+            }
+          </label>
+        </fieldset>
+        <label class="visibility">
+          <input type="checkbox" [checked]="showPasswords()" [disabled]="changingPassword()"
+                 (change)="showPasswords.set(!showPasswords())">
+          Afficher les mots de passe
+        </label>
+        @if (passwordError()) { <p class="error" role="alert">{{ passwordError() }}</p> }
+        @if (editing()) { <p>Enregistrez ou annulez les modifications de votre identité avant de changer de mot de passe.</p> }
+        <button class="primary" type="submit" [disabled]="changingPassword() || editing() || photoBusy()">
+          {{ changingPassword() ? 'Modification…' : 'Changer mon mot de passe' }}
+        </button>
+      </form>
+    </section>
   } @else {
     <p>Profil indisponible.</p>
   }

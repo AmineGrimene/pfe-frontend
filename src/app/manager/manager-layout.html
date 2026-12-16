@@ -10,7 +10,7 @@
     </div>
     <details #profile class="profile" (keydown.escape)="profile.open = false; profileToggle.focus()">
       <summary #profileToggle>
-        <span class="avatar" aria-hidden="true">{{ initials }}</span>
+        <app-avatar class="avatar" [person]="user" />
         <span class="profile-text"><strong>{{ user?.firstName }} {{ user?.lastName }}</strong><span>Manager</span></span>
         <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </summary>

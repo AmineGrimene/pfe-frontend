@@ -2,13 +2,14 @@ import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { timer } from 'rxjs';
+import { Avatar } from '../avatar';
 import { AppFooter } from '../app-footer';
 import { PageNavigation } from '../page-navigation';
 import { AuthService } from '../auth.service';
 
 @Component({
   selector: 'app-admin',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, PageNavigation, AppFooter],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, PageNavigation, AppFooter, Avatar],
   templateUrl: './admin.html',
   styleUrl: './admin-dashboard.css'
 })
@@ -17,8 +18,7 @@ export class Admin implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly user = this.auth.currentUser;
-  readonly initials = `${this.user?.firstName.charAt(0) ?? ''}${this.user?.lastName.charAt(0) ?? ''}`;
+  get user() { return this.auth.currentUser; }
   readonly navigationOpen = signal(false);
 
   ngOnInit(): void {

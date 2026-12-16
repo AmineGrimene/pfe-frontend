@@ -53,12 +53,36 @@ li { padding: 7px 12px; background: #f7f5f8; border-radius: 9px; font-weight: 60
 }
 .panel a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .panel a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-.note { margin: 18px 0 0; line-height: 1.5; }
+.edit-action { margin-inline-start: auto; }
+.photo-actions { gap: 8px; margin: 14px 0 6px; }
+.photo-actions button { font-size: 14px; }
+#photo-format { color: var(--muted); }
+.identity p { margin: 8px 0 0; }
+.success { margin: 8px 0 0; color: #216842; }
+.settings { margin-top: 16px; }
+.settings, .settings form { display: grid; gap: 16px; }
+.settings p { margin: 0; line-height: 1.5; }
+.settings .fields { align-items: start; }
+.settings label { min-width: 0; font-size: 14px; }
+.settings small { font-size: 13px; font-weight: 400; }
+.settings small:not(.error) { color: var(--muted); }
+.settings button { justify-self: start; }
+.settings input.ng-invalid.ng-touched { border-color: var(--accent); }
+.actions { flex-wrap: wrap; }
+.visibility {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  cursor: pointer;
+}
+.visibility input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 
 @media (max-width: 540px) {
   .identity { flex-direction: column; text-align: center; }
   .identity > div { max-width: 100%; }
-  .badges, .email { justify-content: center; }
+  .edit-action { margin-inline: auto; }
+  .badges, .email, .photo-actions { justify-content: center; }
   .avatar { width: 72px; height: 72px; font-size: 26px; }
   .panel h2 { font-size: 18px; }
 }
