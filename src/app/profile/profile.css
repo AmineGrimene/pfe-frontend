@@ -1,43 +1,64 @@
 .card {
-  max-width: 760px;
+  min-width: 0;
+  padding: clamp(18px, 2.5vw, 30px);
   overflow-wrap: anywhere;
-  --spacing: clamp(18px, 3vw, 32px);
 }
 
-header {
+.identity, .badges, .email, h2 {
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: var(--spacing);
-  border-bottom: 1px solid var(--line);
+  gap: 10px;
 }
 
-.avatar { width: 68px; height: 68px; font-size: 24px; }
-h2 { margin: 0 0 8px; }
-.role {
-  display: inline-block;
-  padding: 4px 10px;
-  border-radius: 20px;
+.identity { gap: clamp(16px, 3vw, 32px); }
+.identity > div, .email span { min-width: 0; }
+.avatar { width: 92px; height: 92px; font-size: 32px; }
+h2 { margin: 0; font-size: 20px; }
+.identity h2 { display: block; font-size: clamp(22px, 3vw, 30px); }
+.badges { flex-wrap: wrap; margin: 10px 0 14px; gap: 8px; }
+.role { background: var(--accent-light); color: var(--accent-dark); }
+.email, dt, p { color: var(--muted); font-size: 14px; }
+.email svg { width: 18px; height: 18px; color: inherit; }
+svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: none;
+  color: var(--accent);
+}
+
+.panels {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 16px;
+}
+.panel { display: flex; flex-direction: column; gap: 20px; }
+.panel > p, dl, ul { margin: 0; }
+dl { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+dd { margin: 5px 0 0; font-weight: 600; }
+ul { display: flex; gap: 8px; flex-wrap: wrap; list-style: none; padding: 0; }
+li { padding: 7px 12px; background: #f7f5f8; border-radius: 9px; font-weight: 600; }
+.panel a {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
   color: var(--accent-dark);
-  background: var(--accent-light);
-  font-size: 14px;
+  text-decoration: none;
   font-weight: 600;
 }
-
-dl {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px;
-  padding: var(--spacing);
-  margin: 0;
-}
-
-.email { grid-column: 1 / -1; }
-dt, p { color: var(--muted); font-size: 14px; }
-dd { margin: 5px 0 0; font-weight: 600; }
+.panel a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.panel a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.note { margin: 18px 0 0; line-height: 1.5; }
 
 @media (max-width: 540px) {
-  dl { grid-template-columns: 1fr; }
-  header { gap: 12px; }
-  .avatar { width: 48px; height: 48px; font-size: 18px; }
+  .identity { flex-direction: column; text-align: center; }
+  .identity > div { max-width: 100%; }
+  .badges, .email { justify-content: center; }
+  .avatar { width: 72px; height: 72px; font-size: 26px; }
+  .panel h2 { font-size: 18px; }
 }

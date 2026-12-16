@@ -1,20 +1,88 @@
 <div class="page-content">
   <h1 class="page-title">Mon profil</h1>
   @if (user) {
-    <section class="card" aria-labelledby="profile-name">
-      <header>
-        <span class="avatar" aria-hidden="true">{{ initials }}</span>
-        <div>
-          <h2 id="profile-name">{{ user.firstName }} {{ user.lastName }}</h2>
-          <span class="role">{{ roleLabels[user.role] }}</span>
+    @let org = organization();
+    <section class="card identity" aria-labelledby="profile-name">
+      <span class="avatar" aria-hidden="true">{{ initials }}</span>
+      <div>
+        <h2 id="profile-name">{{ user.firstName }} {{ user.lastName }}</h2>
+        <div class="badges">
+          <span class="status role">{{ roleLabels[user.role] }}</span>
+          @if (org?.active === true || org?.active === false) {
+            <span class="status" [class.active]="org?.active">{{ org?.active ? 'Actif' : 'Inactif' }}</span>
+          }
         </div>
-      </header>
-      <dl>
-        <div><dt>Prénom</dt><dd>{{ user.firstName }}</dd></div>
-        <div><dt>Nom</dt><dd>{{ user.lastName }}</dd></div>
-        <div class="email"><dt>Adresse e-mail</dt><dd>{{ user.email }}</dd></div>
-      </dl>
+        <div class="email">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>
+          </svg>
+          <span>{{ user.email }}</span>
+        </div>
+      </div>
     </section>
-    <p>Pour modifier ces informations, contactez votre administrateur.</p>
+
+    <div class="panels">
+      <section class="card panel" aria-labelledby="organization-title">
+        <h2 id="organization-title">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="5" rx="1"/>
+            <path d="M12 8v4M5 16v-4h14v4"/>
+            <rect x="2" y="16" width="6" height="5" rx="1"/>
+            <rect x="16" y="16" width="6" height="5" rx="1"/>
+          </svg>
+          Mon organisation
+        </h2>
+        @if (org === undefined) {
+          <p role="status">Chargement de l’organisation…</p>
+        } @else if (!org) {
+          <p>Informations de rattachement indisponibles.</p>
+        } @else {
+          <dl>
+            <div>
+              <dt>Manager direct</dt>
+              <dd>{{ org.manager || 'Non renseigné ou non visible' }}</dd>
+            </div>
+            @if (org.parent) {
+              <div><dt>Responsable de mon manager</dt><dd>{{ org.parent }}</dd></div>
+            }
+            @if (user.role !== 'ADMIN') {
+              <div>
+                <dt>{{ user.role === 'MANAGER' ? 'Collaborateurs directs visibles' : 'Collègues directs visibles' }}</dt>
+                <dd>{{ org.count ?? 'Indisponible' }}</dd>
+              </div>
+            }
+          </dl>
+        }
+        <a [routerLink]="[home, 'organisation']">Voir l’organisation <span aria-hidden="true">→</span></a>
+      </section>
+
+      @if (projects; as loadProjects) {
+        @let assigned = loadProjects();
+        <section class="card panel" aria-labelledby="projects-title">
+          <h2 id="projects-title">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>
+            </svg>
+            Mes projets
+            @if (assigned) { <span class="status">{{ assigned.length }}</span> }
+          </h2>
+          @if (assigned === undefined) {
+            <p role="status">Chargement des projets…</p>
+          } @else if (assigned === null) {
+            <p>Affectations indisponibles pour le moment.</p>
+          } @else if (!assigned.length) {
+            <p>Aucun projet affecté actuellement.</p>
+          } @else {
+            <ul>
+              @for (project of assigned; track project.id) { <li>{{ project.name }}</li> }
+            </ul>
+          }
+          <a [routerLink]="[home, 'mon-cra']">Ouvrir mon calendrier CRA <span aria-hidden="true">→</span></a>
+        </section>
+      }
+    </div>
+    <p class="note">Pour modifier vos informations, contactez votre administrateur.</p>
+  } @else {
+    <p>Profil indisponible.</p>
   }
 </div>
