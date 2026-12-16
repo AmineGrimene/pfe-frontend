@@ -14,7 +14,7 @@
         <span class="avatar" aria-hidden="true">{{ initials }}</span>
         <span class="profile-text">
           <strong>{{ user?.firstName }} {{ user?.lastName }}</strong>
-          <span>{{ user?.role }}</span>
+          <span>Administrateur</span>
         </span>
         <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </summary>
@@ -74,4 +74,6 @@
       <router-outlet (deactivate)="navigation.leaving($event)" />
     </app-page-navigation>
   </div>
+
+  <app-footer />
 </div>
