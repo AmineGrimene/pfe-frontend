@@ -8,14 +8,27 @@ import { AuthService, type Role } from '../auth.service';
 import { HierarchyService, type HierarchyMember } from './hierarchy.service';
 
 interface Branch extends HierarchyMember {
+  mailto: string | null;
   children: Branch[];
   directCount: number;
+}
+
+function contactLink(email: HierarchyMember['email']): string | null {
+  if (typeof email !== 'string') return null;
+  const address = email.trim();
+  const [local, domain, extra] = address.split('@');
+  if (!local || !domain || extra !== undefined || address.length > 254 || local.length > 64) return null;
+  const atom = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+$/i;
+  const label = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
+  if (!local.split('.').every(part => atom.test(part)) ||
+      !domain.includes('.') || !domain.split('.').every(part => label.test(part))) return null;
+  return 'mailto:' + encodeURIComponent(local) + '@' + domain;
 }
 
 function buildTree(members: HierarchyMember[]): Branch[] {
   const nodes = new Map<number, Branch>();
   for (const member of members) {
-    nodes.set(member.id, { ...member, children: [], directCount: 0 });
+    nodes.set(member.id, { ...member, mailto: contactLink(member.email), children: [], directCount: 0 });
   }
 
   const roots: Branch[] = [];
@@ -57,7 +70,7 @@ export class Organization {
     ADMIN: 'Administrateur', MANAGER: 'Manager', COLLABORATEUR: 'Collaborateur'
   };
   readonly titles: Record<Role, string> = {
-    ADMIN: 'Organigramme global', MANAGER: 'Mon équipe', COLLABORATEUR: 'Mon rattachement'
+    ADMIN: 'Organigramme global', MANAGER: 'Mon équipe', COLLABORATEUR: 'Mon équipe directe'
   };
   readonly query = signal('');
   private readonly expanded = signal(new Map<number, boolean>());

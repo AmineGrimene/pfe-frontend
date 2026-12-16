@@ -4,6 +4,7 @@ import { throwError } from 'rxjs';
 import { AuthService, type UserProfile } from '../auth.service';
 
 export interface HierarchyMember extends Pick<UserProfile, 'id' | 'firstName' | 'lastName' | 'role'> {
+  email?: string | null;
   managerId: number | null;
   active: boolean;
 }
