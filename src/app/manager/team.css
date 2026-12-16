@@ -29,3 +29,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 td { vertical-align: top; }
 td:last-child { min-width: 140px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.member { display: flex; align-items: center; flex-wrap: wrap; padding-right: 16px; }
+.member a { flex: 1 1 280px; min-width: 0; }
+.member button { margin: 8px 0 8px 20px; }

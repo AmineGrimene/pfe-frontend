@@ -3,14 +3,16 @@ import { Component, computed, DestroyRef, inject, OnInit, signal, type WritableS
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { finalize, Observable } from 'rxjs';
+import { finalize, Observable, of, switchMap } from 'rxjs';
 import { AuthService, type Role } from '../auth.service';
 import { matchesSearch, searchTerms } from '../admin/list-search';
 import { type User, UsersService } from './users.service';
 
+import { ProjectAssignments } from '../project-assignments';
+
 @Component({
   selector: 'app-users',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, ProjectAssignments],
   templateUrl: './users.html',
   styleUrls: ['../admin/admin-page.css', '../admin/admin-list.css']
 })
@@ -22,6 +24,23 @@ export class Users implements OnInit {
   private readonly fb = inject(FormBuilder);
 
   readonly users = signal<User[]>([]);
+  readonly target = signal<User | null>(null);
+  readonly notice = signal('');
+  readonly current = computed(() => this.users().find(u => u.id === this.editingId()));
+  readonly managers = computed(() => {
+    const users = this.users();
+    const byId = new Map(users.map(user => [user.id, user]));
+    return users.filter(user => {
+      if (!user.active || user.role !== 'MANAGER') return false;
+      const visited = new Set<number>();
+      for (let node: User | undefined = user; node; node = byId.get(node.managerId ?? -1)) {
+        if (node.id === this.editingId() || visited.has(node.id)) return false;
+        visited.add(node.id);
+      }
+      return true;
+    });
+  });
+  readonly currentManager = computed(() => this.users().find(u => u.id === this.current()?.managerId));
   readonly query = signal('');
   readonly roleFilter = signal('');
   readonly statusFilter = signal('');
@@ -47,6 +66,7 @@ export class Users implements OnInit {
     lastName: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
     role: this.fb.nonNullable.control<Role>('COLLABORATEUR', Validators.required),
+    managerId: this.fb.control<number | null>(null),
     password: ['', Validators.required]
   });
 
@@ -79,12 +99,14 @@ export class Users implements OnInit {
 
   openForm(user?: User): void {
     this.actionError.set('');
+    this.notice.set('');
     this.editingId.set(user?.id ?? null);
     this.form.reset({
       firstName: user?.firstName ?? '',
       lastName: user?.lastName ?? '',
       email: user?.email ?? '',
       role: user?.role ?? 'COLLABORATEUR',
+      managerId: user?.managerId ?? null,
       password: ''
     });
     const password = this.form.controls.password;
@@ -99,12 +121,16 @@ export class Users implements OnInit {
     this.actionError.set('');
   }
 
+  canHaveManager(role: Role): boolean {
+    return role === 'COLLABORATEUR' || role === 'MANAGER';
+  }
+
   submit(): void {
     if (this.saving() || this.loading()) return;
 
     this.actionError.set('');
     this.form.markAllAsTouched();
-    const { firstName, lastName, email, role, password } = this.form.getRawValue();
+    const { firstName, lastName, email, role, password, managerId } = this.form.getRawValue();
     if (this.form.invalid || !firstName.trim() || !lastName.trim()) {
       this.actionError.set('Renseignez tous les champs et saisissez une adresse e-mail valide.');
       return;
@@ -112,18 +138,57 @@ export class Users implements OnInit {
 
     const user = { firstName: firstName.trim(), lastName: lastName.trim(), email, role };
     const id = this.editingId();
+    const current = this.current();
+    const changed = this.canHaveManager(role) && managerId !== (current?.managerId ?? null);
+    if (changed && managerId !== null && !this.managers().some(m => m.id === managerId)) {
+      this.actionError.set('Choisissez un manager actif et éligible.');
+      return;
+    }
+    const unchanged = current && current.firstName === user.firstName && current.lastName === user.lastName
+      && current.email === email && current.role === role;
     const request = id === null
       ? this.usersService.create({ ...user, password })
-      : this.usersService.update(id, user);
-    this.save(request, () => this.closeForm());
+      : unchanged ? of(current) : this.usersService.update(id, user);
+
+    this.saving.set(true);
+    let linking = false;
+    request.pipe(
+      switchMap(saved => {
+        if (!changed) return of(saved);
+        linking = true;
+        return this.usersService.setManager(saved.id, managerId);
+      }),
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.saving.set(false))
+    ).subscribe({
+      next: saved => {
+        this.closeForm();
+        this.loadUsers();
+        this.notice.set(id === null ? 'Compte créé.' : 'Utilisateur enregistré.');
+        if (id === null && role === 'COLLABORATEUR') this.target.set(saved);
+      },
+      error: (error: HttpErrorResponse) => {
+        if (!linking || error.status === 401) {
+          this.showError(error, this.actionError);
+          return;
+        }
+        this.closeForm();
+        this.loadUsers();
+        const prefix = id === null ? 'Compte créé.' : 'Compte conservé.';
+        const reason = error.status === 409 ? ' Vérifiez le statut du manager et la hiérarchie.'
+          : error.status === 403 ? ' Accès refusé.' : ' Vérifiez la connexion et les utilisateurs.';
+        this.actionError.set(prefix + ' Rattachement non confirmé.' + reason + ' Réessayez via Modifier.');
+      }
+    });
   }
 
   toggleStatus(user: User): void {
     if (this.saving()) return;
+    this.notice.set('');
     this.save(this.usersService.setActive(user.id, !user.active));
   }
 
-  private save(request: Observable<unknown>, onSuccess?: () => void): void {
+  private save(request: Observable<unknown>): void {
     this.actionError.set('');
     this.saving.set(true);
     request.pipe(
@@ -131,7 +196,7 @@ export class Users implements OnInit {
       finalize(() => this.saving.set(false))
     ).subscribe({
       next: () => {
-        onSuccess?.();
+        this.notice.set('Statut enregistré.');
         this.loadUsers();
       },
       error: (error: HttpErrorResponse) => this.showError(error, this.actionError)

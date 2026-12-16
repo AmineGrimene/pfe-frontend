@@ -1,0 +1,38 @@
+<dialog #dialog class="card editor" aria-labelledby="assignment-title"
+        (cancel)="state() === 'saving' && $event.preventDefault()" (close)="closed.emit()">
+  <h2 id="assignment-title">Affectations — {{ member().firstName }} {{ member().lastName }}</h2>
+  @if (partial()) {
+    <p class="error" role="alert">Enregistrement interrompu. Certaines modifications ont pu être appliquées.
+      @if (state() === 'ready') { Affectations rechargées. Vérifiez la sélection avant de réessayer. }
+    </p>
+  }
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  @if (state() === 'loading') {
+    <p role="status">Chargement des projets…</p>
+  } @else if (state() === 'failed') {
+    <p>Chargement impossible.</p>
+    <button type="button" (click)="error.set(''); load()">Réessayer</button>
+  } @else {
+    @if (member().active === false) { <p>Compte inactif. Seuls les retraits sont possibles.</p> }
+    <input #search type="search" aria-label="Rechercher un projet" placeholder="Rechercher un projet"
+           [value]="query()" (input)="query.set(search.value)">
+    <p role="status">Projets sélectionnés · <strong>{{ selected().size }}</strong></p>
+    <div class="projects">
+      @for (project of visible(); track project.id) {
+        <label>
+          <input #box type="checkbox" [checked]="selected().has(project.id)"
+                 [disabled]="state() === 'saving' || (member().active === false && !initial().has(project.id))"
+                 (change)="toggle(project.id, box.checked)">
+          {{ project.name }}
+          @if (!project.active) { <small>Inactif</small> }
+        </label>
+      } @empty { <p>Aucun projet trouvé.</p> }
+    </div>
+  }
+  <div class="actions form-actions">
+    <button type="button" [disabled]="state() === 'saving'" (click)="dialog.close()">Annuler</button>
+    <button type="button" class="primary" [disabled]="state() !== 'ready' || !changes().length" (click)="save()">
+      {{ state() === 'saving' ? 'Enregistrement…' : 'Enregistrer' }}
+    </button>
+  </div>
+</dialog>

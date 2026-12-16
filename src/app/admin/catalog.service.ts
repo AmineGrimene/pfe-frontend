@@ -43,6 +43,26 @@ export class CatalogService {
     return this.request('PATCH', `${resource}/${id}/status`, { active });
   }
 
+  availableProjects() {
+    return this.auth.getAdminToken() ? this.list('projects') : this.projectRequest<CatalogItem[]>('GET', 'projects');
+  }
+
+  assignedProjects(userId: number) {
+    return this.projectRequest<CatalogItem[]>('GET', `manager/users/${userId}/projects`);
+  }
+
+  setAssignment(userId: number, projectId: number, assigned: boolean) {
+    return this.projectRequest<void>(assigned ? 'PUT' : 'DELETE', `manager/users/${userId}/projects/${projectId}`);
+  }
+
+  private projectRequest<T>(method: string, path: string) {
+    const token = this.auth.getAdminToken() ?? this.auth.getManagerToken();
+    if (!token) return throwError(() => new HttpErrorResponse({ status: 401 }));
+    return this.http.request<T>(method, `http://localhost:8081/api/${path}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+  }
+
   private request<T>(method: string, path: string, body?: object): Observable<T> {
     const token = this.auth.getAdminToken();
     if (!token) return throwError(() => new HttpErrorResponse({ status: 401 }));

@@ -1,11 +1,12 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of, startWith, switchMap, type Observable } from 'rxjs';
 import { CraPdfExport } from '../cra/cra-pdf-export';
 import type { ActivityType, CraResponse, CraStatus } from '../cra/cra.service';
+import { ProjectAssignments } from '../project-assignments';
 import { ManagerLayout } from './manager-layout';
 import { ManagerService, type TeamCraSummary, type TeamMember } from './manager.service';
 
@@ -24,7 +25,7 @@ type TeamView =
 
 @Component({
   selector: 'app-team',
-  imports: [DatePipe, RouterLink, CraPdfExport],
+  imports: [ProjectAssignments, DatePipe, RouterLink, CraPdfExport],
   templateUrl: './team.html',
   styleUrls: ['../admin/admin-page.css', './team.css']
 })
@@ -34,6 +35,8 @@ export class Team {
   protected readonly layout = inject(ManagerLayout);
   private readonly monthFormat = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
+  readonly target = signal<TeamMember | null>(null);
+  readonly notice = signal('');
   readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
   readonly fraction = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
   readonly statuses: Record<CraStatus, string> = {

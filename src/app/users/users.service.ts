@@ -17,6 +17,7 @@ export interface CreateUser extends UpdateUser {
 export interface User extends UpdateUser {
   id: number;
   active: boolean;
+  managerId: number | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -29,15 +30,19 @@ export class UsersService {
     return this.request<User[]>('GET');
   }
 
-  create(user: CreateUser): Observable<unknown> {
+  create(user: CreateUser): Observable<User> {
     return this.request('POST', '', user);
   }
 
-  update(id: number, user: UpdateUser): Observable<unknown> {
+  update(id: number, user: UpdateUser): Observable<User> {
     return this.request('PUT', `/${id}`, user);
   }
 
-  setActive(id: number, active: boolean): Observable<unknown> {
+  setManager(id: number, managerId: number | null): Observable<User> {
+    return this.request('PATCH', `/${id}/manager`, { managerId });
+  }
+
+  setActive(id: number, active: boolean): Observable<User> {
     return this.request('PATCH', `/${id}/status`, { active });
   }
 

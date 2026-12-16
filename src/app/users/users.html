@@ -6,6 +6,11 @@
     </button>
   </div>
 
+  @if (notice()) { <p role="status">{{ notice() }}</p> }
+  @if (target(); as user) {
+    <app-project-assignments [member]="user" (closed)="target.set(null)"
+      (saved)="notice.set('Affectations enregistrées pour ' + user.firstName + ' ' + user.lastName + '.')" />
+  }
   @if (formOpen()) {
     <section class="card editor" aria-labelledby="form-title">
       <h2 id="form-title">{{ editingId() === null ? 'Créer un utilisateur' : 'Modifier l’utilisateur' }}</h2>
@@ -22,6 +27,24 @@
                 }
               </select>
             </label>
+            @if (canHaveManager(form.controls.role.value)) {
+              <label>{{ form.controls.role.value === 'MANAGER' ? 'Manager supérieur' : 'Manager responsable' }}
+                <select formControlName="managerId">
+                  <option [ngValue]="null">Sans manager</option>
+                  @if (currentManager(); as previous) {
+                    @if (!previous.active || previous.role !== 'MANAGER') {
+                      <option [ngValue]="previous.id" disabled>{{ previous.firstName }} {{ previous.lastName }} (non éligible)</option>
+                    }
+                  }
+                  @for (manager of managers(); track manager.id) {
+                    <option [ngValue]="manager.id">{{ manager.firstName }} {{ manager.lastName }} — {{ manager.email }}</option>
+                  }
+                </select>
+                @if (currentManager(); as previous) {
+                  <small>Manager actuel · {{ previous.firstName }} {{ previous.lastName }}</small>
+                }
+              </label>
+            }
             @if (editingId() === null) {
               <label>Mot de passe
                 <input formControlName="password" type="password" autocomplete="new-password" required>
@@ -105,6 +128,9 @@
                   <td>
                     <div class="actions">
                       <button type="button" (click)="openForm(user)" [disabled]="formOpen() || saving()">Modifier</button>
+                      @if (user.role !== 'ADMIN') {
+                        <button type="button" (click)="notice.set(''); target.set(user)" [disabled]="formOpen() || saving()">Affectations</button>
+                      }
                       @if (!user.active || user.id !== auth.currentUserId) {
                         <button type="button" (click)="toggleStatus(user)" [disabled]="formOpen() || saving()">
                           {{ user.active ? 'Désactiver' : 'Activer' }}

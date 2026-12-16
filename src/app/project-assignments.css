@@ -1,0 +1,21 @@
+dialog.editor {
+  margin: auto;
+  width: min(520px, 92vw);
+  max-height: 90dvh;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+dialog::backdrop { background: #27264180; }
+.projects { max-height: 40dvh; overflow-y: auto; }
+.projects label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 6px;
+  border-top: 1px solid #eee8ee;
+  cursor: pointer;
+}
+.projects label:hover { background: #fff9fb; }
+.projects input { flex: none; width: 18px; height: 18px; accent-color: #c51a44; }
+small { margin-left: auto; color: #85213c; }
+.actions { justify-content: flex-end; flex-wrap: wrap; }

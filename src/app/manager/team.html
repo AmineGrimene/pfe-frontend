@@ -25,17 +25,23 @@
     <p class="card table-message error" role="alert">{{ result.message }}</p>
   }
   @case ('members') {
+    @if (notice()) { <p role="status">{{ notice() }}</p> }
+    @if (target(); as member) {
+      <app-project-assignments [member]="member" (closed)="target.set(null)"
+        (saved)="notice.set('Affectations enregistrées pour ' + member.firstName + ' ' + member.lastName + '.')" />
+    }
     <section class="card" aria-label="Collaborateurs directs">
       @if (!result.members.length) {
         <p class="table-message">Aucun collaborateur direct.</p>
       } @else {
         <ul class="records">
           @for (member of result.members; track member.id) {
-            <li>
+            <li class="member">
               <a [routerLink]="['/manager/suivi-equipe', member.id]">
                 <strong>{{ member.firstName }} {{ member.lastName }}</strong>
                 <span class="muted">{{ member.email }}</span>
               </a>
+              <button type="button" (click)="notice.set(''); target.set(member)">Gérer les projets</button>
             </li>
           }
         </ul>
