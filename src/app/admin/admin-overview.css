@@ -2,23 +2,21 @@
 .metrics .card,.charts { padding:20px; overflow-wrap:anywhere }
 .metrics .card { color:inherit; font-size:15px; font-weight:600; text-decoration:none }
 .metrics a:hover { border-color:var(--accent) }
-svg { display:block; width:22px; padding:8px; margin-bottom:12px; background:#fff0f3; color:var(--accent-dark); border-radius:12px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round }
+svg { display:block; width:38px; height:38px; padding:8px; margin-bottom:12px; background:#fff0f3; color:var(--accent-dark); border-radius:12px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round }
 strong { display:block; font-size:34px; margin:6px 0 }
 small { color:var(--muted); font-weight:400; font-size:13px }
 .track { height:6px; border-radius:10px; overflow:hidden; background:#f1edf1 }
 .track div { height:100%; background:var(--accent,#bc2247) }
 .metrics .track { margin-top:14px }
 .charts { grid-template-columns:1.25fr 1fr; gap:32px }
-h2 { font-size:18px }
-.role { display:grid; grid-template-columns:180px 1fr 3ch; align-items:center; gap:10px; margin-top:10px; font-size:14px }
+h2 { font-size:20px }
+.role { display:grid; grid-template-columns:minmax(0, 180px) minmax(36px, 1fr) max-content; align-items:center; gap:10px; margin-top:10px; font-size:14px }
 .role b { text-align:right }
 .split { height:18px; background:#ded7df }
 .split div { background:#237760 }
-.legend,nav { display:flex; flex-wrap:wrap; gap:14px }
+.legend { display:flex; flex-wrap:wrap; gap:14px }
 .legend { justify-content:space-between; margin-top:14px; font-size:14px }
 .legend span:before { content:""; display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; background:#ded7df }
 .legend span:first-child:before { background:#237760 }
-nav a { background:white; padding:10px 14px; border-radius:10px; border:1px solid #eadde3; font-weight:600; text-decoration:none; color:var(--accent-dark) }
-nav a:hover { background:#fff0f3 }
 @media(max-width:1000px) { .metrics { grid-template-columns:repeat(2,minmax(0,1fr)) } .charts { grid-template-columns:minmax(0,1fr) } }
-@media(max-width:480px) { .metrics { grid-template-columns:minmax(0,1fr) } .role { grid-template-columns:110px 1fr 2ch } .role small { display:block } }
+@media(max-width:480px) { .metrics { grid-template-columns:minmax(0,1fr) } .role { grid-template-columns:minmax(0, 110px) minmax(24px, 1fr) max-content } .role small { display:block } }

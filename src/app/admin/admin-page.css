@@ -4,6 +4,7 @@
   max-width: 1280px;
   margin: auto;
   padding: clamp(20px, 4vw, 48px);
+  padding-top: var(--page-top, clamp(20px, 4vw, 48px));
 }
 
 .page-title, .actions {
@@ -47,7 +48,11 @@ input, select, textarea {
   font-weight: 400;
 }
 
-button {
+.shortcuts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.shortcuts a { text-decoration: none; }
+.shortcuts > * { max-width: 100%; overflow-wrap: anywhere; }
+
+button, .shortcuts a {
   border: 1px solid #d7c8cf;
   border-radius: 9px;
   background: #fff;
@@ -57,11 +62,14 @@ button {
   cursor: pointer;
 }
 
-button:hover:not(:disabled) { background: #fff0f4; }
+button:hover:not(:disabled), .shortcuts a:hover {
+  background: #fff0f4;
+  border-color: #a91e43;
+}
 .primary { border-color: #c51a44; background: #c51a44; color: #fff; }
 .primary:hover:not(:disabled) { background: #a91e43; }
 button:disabled { opacity: .55; cursor: default; }
-:is(button, input, select, textarea):focus-visible { outline: 2px solid #a91e43; outline-offset: 2px; }
+:is(button, input, select, textarea, a, summary, .table-scroll):focus-visible { outline: 2px solid #a91e43; outline-offset: 2px; }
 .form-actions { margin-top: 20px; }
 .error { color: #a91e43; overflow-wrap: anywhere; }
 .table-message .error { margin-top: 0; }
@@ -69,8 +77,9 @@ button:disabled { opacity: .55; cursor: default; }
 .table-scroll { overflow-x: auto; border-radius: inherit; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
 th, td { padding: 12px 16px; border-bottom: 1px solid #eee8ee; }
-th { background: #fff3f6; }
+th { background: #fff3f6; color: #66414f; font-size: 14px; }
+tbody tr:hover, tbody tr:focus-within { background: #fff9fb; }
 th, td:last-child { white-space: nowrap; }
 tbody tr:last-child td { border-bottom: 0; }
-.status { border-radius: 20px; padding: 4px 9px; background: #f1edf0; color: #564650; white-space: nowrap; }
+.status { font-size: 14px; font-weight: 600; border-radius: 20px; padding: 4px 9px; background: #f1edf0; color: #564650; white-space: nowrap; }
 .status.active { background: #e6f5ed; color: #216842; }

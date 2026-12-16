@@ -52,7 +52,7 @@
       </div>
     </section>
     <app-project-portfolio [users]="result.users" [projects]="result.projects" (expired)="admin.logout(true)" />
-    <nav aria-label="Actions rapides">
+    <nav class="shortcuts" aria-label="Actions rapides">
       <a routerLink="/admin/users">Gérer les utilisateurs</a>
       <a routerLink="/admin/projects">Gérer les projets</a>
       <a routerLink="/admin/organisation">Consulter l’organisation</a>

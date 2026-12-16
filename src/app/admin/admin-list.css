@@ -7,7 +7,6 @@
 .filters, .results { flex-wrap: wrap; padding-inline: clamp(14px, 2vw, 24px); }
 .filters { padding-top: 20px; }
 .filters select { width: auto; max-width: 100%; }
-.filters :is(select, input) { border-radius: 11px; border-color: #ddd6dd; }
 .search { position: relative; flex: 1 1 260px; min-width: 0; }
 .search input { padding-left: 42px; }
 .search svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: #756673; }
@@ -28,13 +27,12 @@ svg {
 
 .table-scroll { border-radius: 0 0 18px 18px; }
 .table-scroll:focus-visible { outline: 2px solid #a91e43; }
-th { color: #66414f; font-size: 14px; border-top: 1px solid #f0dce3; }
+th { border-top: 1px solid #f0dce3; }
 th, td { padding: 14px clamp(12px, 1.5vw, 22px); }
 td { overflow-wrap: anywhere; }
 td:nth-child(2) { min-width: 180px; }
 td:nth-child(3) { white-space: nowrap; }
 th:last-child, td:last-child { width: 1%; text-align: right; }
-tbody tr:hover, tbody tr:focus-within { background: #fff9fb; }
 td .actions { gap: 8px; justify-content: flex-end; }
 td button { font-size: 14px; }
 .identity { min-width: 168px; }
@@ -53,7 +51,6 @@ td button { font-size: 14px; }
   text-transform: uppercase;
 }
 .avatar { border-radius: 50%; }
-.status { font-size: 14px; font-weight: 600; }
 
 @media (max-width: 640px) {
   .filters { gap: 8px; padding-top: 14px; }

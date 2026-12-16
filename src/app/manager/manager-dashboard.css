@@ -1,19 +1,11 @@
-.period, .shortcuts {
+.period {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
 }
 
 .shortcuts { margin-top: 24px; }
-.shortcuts a {
-  border: 1px solid #e8ccd5;
-  border-radius: 9px;
-  background: #fff;
-  padding: 9px 14px;
-  text-decoration: none;
-}
-
-.shortcuts a:hover { background: #fff0f4; }
+.panel h2 { font-size: 20px; }
 a { color: #a91e43; font-weight: 600; }
 a:focus-visible { outline: 2px solid #a91e43; outline-offset: 3px; }
 
