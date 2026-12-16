@@ -1,10 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { BehaviorSubject, catchError, map, of, startWith, switchMap } from 'rxjs';
 import type { CraStatus } from '../cra/cra.service';
 import { ManagerLayout } from './manager-layout';
+import { ProjectPortfolio } from '../project-portfolio';
 import { ManagerService, type ManagerDashboardResponse } from './manager.service';
 
 type DashboardState =
@@ -14,13 +15,14 @@ type DashboardState =
 
 @Component({
   selector: 'app-manager-dashboard',
-  imports: [RouterLink],
+  imports: [RouterLink, ProjectPortfolio],
   templateUrl: './manager-dashboard.html',
   styleUrls: ['../admin/admin-page.css', './manager-dashboard.css']
 })
 export class ManagerDashboard {
+  readonly portfolio = viewChild(ProjectPortfolio);
   private readonly api = inject(ManagerService);
-  private readonly layout = inject(ManagerLayout);
+  protected readonly layout = inject(ManagerLayout);
   private readonly today = new Date();
   private readonly period = new BehaviorSubject({
     year: this.today.getFullYear(),
@@ -69,6 +71,15 @@ export class ManagerDashboard {
         width: directCollaboratorCount ? (count / directCollaboratorCount) * 100 : 0
       };
     });
+  });
+
+  readonly priorities = computed(() => {
+    const result = this.state();
+    if (result.kind !== 'ready') return [];
+    return (['REJETE', 'NON_COMMENCE', 'BROUILLON'] as const).map(status => ({
+      status,
+      members: result.dashboard.requiresAction.filter(member => member.status === status)
+    })).filter(group => group.members.length);
   });
 
   readonly validationRate = computed(() => {

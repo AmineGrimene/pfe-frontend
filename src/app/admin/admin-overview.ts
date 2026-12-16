@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject } from '@angular/core';
+import { Component, inject, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of, startWith, Subject, switchMap } from 'rxjs';
@@ -7,20 +7,23 @@ import type { Role } from '../auth.service';
 import { UsersService } from '../users/users.service';
 import { Admin } from './admin';
 import { CatalogService } from './catalog.service';
+import { ProjectPortfolio } from '../project-portfolio';
 
 interface AdminStatistics {
-  cards: { title: string; link: string; action: string; total: number; active: number }[];
+  cards: { title: string; link: string; icon: string; total: number; active: number }[];
   byRole: Record<Role, number>;
+  activeByRole: Record<Role, number>;
 }
 
 @Component({
   selector: 'app-admin-overview',
-  imports: [RouterLink],
+  imports: [RouterLink, ProjectPortfolio],
   templateUrl: './admin-overview.html',
   styleUrls: ['./admin-page.css', './admin-overview.css']
 })
 export class AdminOverview {
-  private readonly admin = inject(Admin);
+  protected readonly admin = inject(Admin);
+  readonly portfolio = viewChild(ProjectPortfolio);
   private readonly users = inject(UsersService);
   private readonly catalog = inject(CatalogService);
   private readonly refresh = new Subject<void>();
@@ -41,14 +44,18 @@ export class AdminOverview {
       map(({ users, projects, activities }) => {
         const stats: AdminStatistics = {
           cards: [
-            { title: 'Utilisateurs', link: '/admin/users', action: 'Gérer les utilisateurs', ...this.count(users) },
-            { title: 'Projets', link: '/admin/projects', action: 'Gérer les projets', ...this.count(projects) },
-            { title: 'Activités de travail', link: '/admin/activities', action: 'Gérer les activités', ...this.count(activities) }
+            { title: 'Utilisateurs actifs', link: '/admin/users', icon: 'M15 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M3 21a8 7 0 0 1 16 0M17 4q6 4 0 8M19 15q3 1 3 5', ...this.count(users) },
+            { title: 'Projets actifs', link: '/admin/projects', icon: 'M2 6q0-2 2-2h6l3 3h7q2 0 2 2v9q0 2-2 2H4q-2 0-2-2ZM2 10h20', ...this.count(projects) },
+            { title: 'Activités actives', link: '/admin/activities', icon: 'M9 5h12M9 12h12M9 19h12M2 5l1 1 3-3M2 12l1 1 3-3M2 19l1 1 3-3', ...this.count(activities) }
           ],
-          byRole: { ADMIN: 0, MANAGER: 0, COLLABORATEUR: 0 }
+          byRole: { ADMIN: 0, MANAGER: 0, COLLABORATEUR: 0 },
+          activeByRole: { ADMIN: 0, MANAGER: 0, COLLABORATEUR: 0 }
         };
-        for (const user of users) stats.byRole[user.role]++;
-        return { kind: 'ready' as const, stats };
+        for (const user of users) {
+          stats.byRole[user.role]++;
+          if (user.active) stats.activeByRole[user.role]++;
+        }
+        return { kind: 'ready' as const, stats, users, projects };
       }),
       catchError((error: HttpErrorResponse) => {
         if (error.status === 401) this.admin.logout(true);

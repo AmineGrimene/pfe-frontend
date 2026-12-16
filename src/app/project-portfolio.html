@@ -1,0 +1,93 @@
+<section>
+  <header>
+    <div>
+      <h2>{{ users() ? 'Portefeuille de projets' : 'Projets de mon équipe' }}</h2>
+      <p>{{ users() ? 'Projets actifs · Tous les membres affectés' : 'Équipe directe · Affectations actuelles, indépendantes du mois' }}</p>
+    </div>
+    <label>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="search" placeholder="Projet ou membre" aria-label="Rechercher un projet ou un membre"
+        [value]="query()" (input)="query.set($event.target.value)">
+    </label>
+  </header>
+  @if (scopeLimited()) {
+    <p>Seuls les rattachements directs confirmés sont inclus. La vue est partielle.</p>
+  }
+  @if (busy()) {
+    <div role="status">
+      @if (initialized()) {
+        Vérification des affectations · {{ processed() }} / {{ members().length }}
+        <progress [max]="members().length" [value]="processed()"></progress>
+      } @else { Vérification de l’équipe directe… }
+    </div>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+    @if (!busy()) {
+      @if (initialized()) {
+        <button (click)="retryFailed()">Réessayer les {{ members().length - verified() }} lectures en échec</button>
+      } @else { <button (click)="loadTeam()">Réessayer</button> }
+    }
+  }
+  <div class="grid">
+    @for (row of filtered(); track row.project.id) {
+      <article class="card">
+        <div class="line">
+          <h3>{{ row.project.name }}</h3>
+          @if (row.project.active != null) {
+            <small [class.active]="row.project.active">{{ row.project.active ? 'Actif' : 'Inactif' }}</small>
+          }
+        </div>
+        <div class="line">
+          <strong>{{ row.members.length || complete() ? row.members.length : '—' }}
+            membre{{ row.members.length === 1 ? '' : 's' }}</strong>
+          <div class="avatars" aria-hidden="true">
+            @for (m of row.members.slice(0, 4); track m.id) {
+              <i [title]="name(m)">{{ m.firstName.charAt(0) }}{{ m.lastName.charAt(0) }}</i>
+            }
+            @if (row.members.length > 4) { <i>+{{ row.members.length - 4 }}</i> }
+          </div>
+        </div>
+        @if (!complete() || scopeLimited()) { <p class="partial">Résultats partiels</p> }
+        @if (row.members.length || complete()) {
+          @let count = row.members.length - row.managers;
+          <p>{{ row.managers }} manager{{ row.managers === 1 ? '' : 's' }} · {{ count }} collaborateur{{ count === 1 ? '' : 's' }}</p>
+        }
+        @if (row.members.length) {
+          <details>
+            <summary>Voir l’équipe</summary>
+            @for (m of row.members; track m.id) {
+              <div class="person">{{ name(m) }} <span>{{ m.role === 'MANAGER' ? 'Manager' : 'Collaborateur' }}{{ m.active ? '' : ' · Inactif' }}</span></div>
+            }
+          </details>
+        }
+      </article>
+    } @empty {
+      @if (complete() && !scopeLimited()) { <p>{{ query() ? 'Aucun résultat.' : 'Aucun projet à afficher.' }}</p> }
+    }
+  </div>
+  @if (users()) {
+    <h2>Points d’attention</h2>
+    <div class="grid alerts">
+      @for (alert of alerts(); track alert.label) {
+        <details class="card">
+          <summary><b [class.warning]="alert.ready && alert.names.length">{{ alert.ready ? alert.names.length : '—' }}</b>{{ alert.label }}</summary>
+          <p>{{ !alert.ready ? 'Vérification incomplète.' : alert.names.join(' · ') || 'Aucun cas identifié.' }}</p>
+          <a routerLink="/admin/users">Gérer les utilisateurs</a>
+        </details>
+      }
+    </div>
+  } @else {
+    <div class="card team">
+      <div class="line">
+        <h3>Membres sans projet{{ complete() && !scopeLimited() ? '' : ' · Vérification partielle' }}</h3>
+        <a routerLink="/manager/suivi-equipe">Gérer les affectations</a>
+      </div>
+      @for (member of unassigned(); track member.id) {
+        <a class="chip" [routerLink]="['/manager/suivi-equipe', member.id]">{{ name(member) }}</a>
+      } @empty {
+        @if (complete() && !scopeLimited()) { <p>Aucun membre sans projet.</p> }
+      }
+    </div>
+  }
+</section>

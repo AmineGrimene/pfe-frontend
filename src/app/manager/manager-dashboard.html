@@ -21,10 +21,6 @@
     </div>
   </header>
 
-  <nav class="actions shortcuts" aria-label="Accès rapides">
-    <a routerLink="/manager/validations">CRA à valider</a>
-    <a routerLink="/manager/suivi-equipe">Suivi de l’équipe</a>
-  </nav>
 
   @let result = state();
   @if (result.kind === 'loading') {
@@ -36,11 +32,26 @@
     </div>
   } @else {
     @let dashboard = result.dashboard;
-    <dl class="statistics" aria-label="Indicateurs du mois">
-      <div class="card"><dt>Collaborateurs actifs</dt><dd>{{ dashboard.directCollaboratorCount }}</dd></div>
-      <div class="card pending"><dt>CRA à valider</dt><dd>{{ dashboard.craCounts.SOUMIS }}</dd></div>
-      <div class="card"><dt>CRA validés</dt><dd>{{ dashboard.craCounts.VALIDE }}</dd></div>
-      <div class="card"><dt>Collaborateurs sans CRA</dt><dd>{{ dashboard.withoutCraCount }}</dd></div>
+    @let team = portfolio();
+    <dl class="statistics" aria-label="Indicateurs de l’équipe">
+      <div class="card">
+        <dt>Membres directs</dt>
+        <dd>{{ team?.initialized() && !team?.scopeLimited() ? team?.members()?.length : '—' }}</dd>
+        <small>Équipe autorisée actuelle</small>
+      </div>
+      <div class="card pending">
+        <dt>CRA à valider</dt><dd>{{ dashboard.craCounts.SOUMIS }}</dd>
+        <a routerLink="/manager/validations">Examiner les soumissions →</a>
+      </div>
+      <div class="card">
+        <dt>CRA rejetés</dt><dd>{{ dashboard.craCounts.REJETE }}</dd>
+        <small>{{ months[dashboard.month - 1] }} {{ dashboard.year }}</small>
+      </div>
+      <div class="card">
+        <dt>Membres sans projet</dt>
+        <dd>{{ team?.complete() && !team?.scopeLimited() ? team?.unassigned()?.length : '—' }}</dd>
+        <small>{{ team?.scopeLimited() || team?.error() ? 'Données incomplètes' : team?.complete() ? 'Affectations actuelles' : 'Vérification en cours…' }}</small>
+      </div>
     </dl>
 
     <div class="overview">
@@ -57,9 +68,11 @@
         </ul>
       </section>
       <section class="card panel">
-        <h2>Taux de validation</h2>
+        <h2>Couverture des CRA validés</h2>
         @if (dashboard.directCollaboratorCount) {
-          <p class="rate">{{ validationRate() }}</p>
+          <div class="ring" [style.--coverage]="100 * dashboard.craCounts.VALIDE / dashboard.directCollaboratorCount + '%'">
+            <p class="rate">{{ validationRate() }}</p>
+          </div>
           <p class="muted">{{ dashboard.craCounts.VALIDE }} CRA validés sur {{ dashboard.directCollaboratorCount }} collaborateurs actifs.</p>
         } @else {
           <p class="muted">Aucun collaborateur actif.</p>
@@ -68,17 +81,31 @@
     </div>
 
     <section class="card panel">
-      <h2>Collaborateurs à suivre</h2>
-      <ul class="follow-up">
-        @for (member of dashboard.requiresAction; track member.userId) {
-          <li [attr.data-status]="member.status">
-            <a [routerLink]="['/manager/suivi-equipe', member.userId]">{{ member.firstName }} {{ member.lastName }}</a>
-            <span class="status">{{ labels[member.status] }}</span>
-          </li>
-        } @empty {
-          <li class="muted">Aucun collaborateur à suivre pour cette période.</li>
-        }
-      </ul>
+      <h2>Actions prioritaires</h2>
+      <div class="tasks">
+        <a routerLink="/manager/validations">À examiner <b>{{ dashboard.craCounts.SOUMIS }}</b></a>
+        <span>Sans CRA <b>{{ dashboard.withoutCraCount }}</b></span>
+        <a routerLink="/manager/suivi-equipe">Suivi de l’équipe →</a>
+      </div>
+      @for (group of priorities(); track group.status) {
+        <details [attr.data-status]="group.status">
+          <summary>{{ group.status === 'NON_COMMENCE' ? 'Sans CRA' : labels[group.status] }} · {{ group.members.length }}</summary>
+          <ul class="follow-up">
+            @for (member of group.members; track member.userId) {
+              <li><a [routerLink]="['/manager/suivi-equipe', member.userId]">{{ member.firstName }} {{ member.lastName }}</a></li>
+            }
+          </ul>
+        </details>
+      } @empty {
+        <p class="muted">Aucun suivi individuel signalé pour cette période.</p>
+      }
     </section>
   }
+  <app-project-portfolio (expired)="layout.logout(true)" />
+  <nav class="actions shortcuts" aria-label="Actions rapides">
+    <a routerLink="/manager/validations">CRA à valider</a>
+    <a routerLink="/manager/suivi-equipe">Suivi de l’équipe</a>
+    <a routerLink="/manager/organisation">Organisation</a>
+    <a routerLink="/manager/mon-profil">Mon profil</a>
+  </nav>
 </section>

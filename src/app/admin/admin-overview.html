@@ -12,29 +12,50 @@
       <button type="button" (click)="retry()">Réessayer</button>
     </div>
   } @else {
-    <div class="overview-grid">
+    @let data = portfolio();
+    @let accounts = result.stats.cards[0];
+    <div class="metrics">
       @for (card of result.stats.cards; track card.link) {
-        <section class="card table-message">
-          <h2>{{ card.title }}</h2>
-          <dl class="counts">
-            <div><dt>Total</dt><dd>{{ card.total }}</dd></div>
-            <div><dt>En activité</dt><dd>{{ card.active }}</dd></div>
-          </dl>
-          @if (card.total === 0) {
-            <p class="empty">La liste est vide.</p>
-          }
-          <a [routerLink]="card.link">{{ card.action }}</a>
-        </section>
+        <a class="card" [routerLink]="card.link">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="card.icon"/></svg>
+          {{ card.title }}
+          <strong>{{ card.active }}</strong>
+          <small>Sur {{ card.total }} {{ card.link === '/admin/activities' ? 'activités de travail' : 'au total' }}</small>
+          <div class="track"><div [style.width.%]="100 * card.active / (card.total || 1)"></div></div>
+        </a>
       }
+      <div class="card">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6-6M7 10l-3 3a5 5 0 0 0 7 7l3-3M17 14l3-3a5 5 0 0 0-7-7l-3 3"/></svg>
+        Affectations totales
+        <strong>{{ data?.complete() ? data?.total() : '—' }}</strong>
+        <small>{{ data?.complete() ? 'Tous projets confondus' : data?.error() ? 'Données incomplètes' : 'Calcul en cours…' }}</small>
+      </div>
     </div>
-
-    <section class="card table-message">
-      <h2>Utilisateurs par rôle</h2>
-      <dl class="counts roles">
+    <section class="card charts">
+      <div>
+        <h2>Répartition par rôle</h2>
         @for (role of roles; track role.key) {
-          <div><dt>{{ role.label }}</dt><dd>{{ result.stats.byRole[role.key] }}</dd></div>
+          @let count = result.stats.byRole[role.key];
+          <div class="role">
+            <span>{{ role.label }} <small>({{ result.stats.activeByRole[role.key] }} actifs)</small></span>
+            <div class="track"><div [style.width.%]="100 * count / (accounts.total || 1)"></div></div>
+            <b>{{ count }}</b>
+          </div>
         }
-      </dl>
+      </div>
+      <div>
+        <h2>État des comptes</h2>
+        @if (accounts.total) {
+          <div class="track split"><div [style.width.%]="100 * accounts.active / accounts.total"></div></div>
+          <div class="legend"><span>Actifs <b>{{ accounts.active }}</b></span><span>Inactifs <b>{{ accounts.total - accounts.active }}</b></span></div>
+        } @else { Aucun compte }
+      </div>
     </section>
+    <app-project-portfolio [users]="result.users" [projects]="result.projects" (expired)="admin.logout(true)" />
+    <nav aria-label="Actions rapides">
+      <a routerLink="/admin/users">Gérer les utilisateurs</a>
+      <a routerLink="/admin/projects">Gérer les projets</a>
+      <a routerLink="/admin/organisation">Consulter l’organisation</a>
+    </nav>
   }
 </main>
