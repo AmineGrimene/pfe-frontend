@@ -1,3 +1,4 @@
+import { injectReturnPeriod } from '../page-navigation';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -24,10 +25,14 @@ export class ManagerDashboard {
   private readonly api = inject(ManagerService);
   protected readonly layout = inject(ManagerLayout);
   private readonly today = new Date();
-  private readonly period = new BehaviorSubject({
+  private readonly period = new BehaviorSubject(injectReturnPeriod() ?? {
     year: this.today.getFullYear(),
     month: this.today.getMonth() + 1
   });
+  navigationPeriod() {
+    return this.selectedPeriod;
+  }
+
   private readonly percentage = new Intl.NumberFormat('fr-FR', {
     style: 'percent',
     maximumFractionDigits: 1

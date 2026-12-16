@@ -37,7 +37,6 @@ export class Team {
 
   readonly target = signal<TeamMember | null>(null);
   readonly notice = signal('');
-  readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
   readonly fraction = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
   readonly statuses: Record<CraStatus, string> = {
     BROUILLON: 'Brouillon', SOUMIS: 'Soumis', REJETE: 'Rejeté', VALIDE: 'Validé'

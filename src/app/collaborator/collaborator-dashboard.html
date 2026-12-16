@@ -16,40 +16,136 @@
     </div>
   </header>
 
-  <a class="shortcut" routerLink="/collaborateur/mon-cra" [queryParams]="period()">Ouvrir Mon CRA</a>
-
   @let result = view();
-  @if (result.kind === 'loading') {
-    <p class="card table-message" role="status">Chargement du CRA…</p>
-  } @else if (result.kind === 'error') {
-    <div class="card table-message">
-      <p class="error" role="alert">Impossible de charger le CRA pour cette période.</p>
-      <button type="button" (click)="retry()">Réessayer</button>
-    </div>
-  } @else {
-    @let summary = totals();
-    @let hasUnclassified = summary.unknown > 0;
-    <dl class="indicators" aria-label="Jours déclarés pour la période">
-      <div class="card"><dt>Jours travaillés</dt><dd>{{ hasUnclassified && !summary.work ? '—' : days.format(summary.work) + ' j' }}</dd></div>
-      <div class="card"><dt>Jours d’absence</dt><dd>{{ hasUnclassified && !summary.absence ? '—' : days.format(summary.absence) + ' j' }}</dd></div>
-      <div class="card"><dt>Total déclaré</dt><dd>{{ days.format(summary.total) }} j</dd></div>
-    </dl>
-    @if (hasUnclassified) {
-      <p role="status">
-        @if (catalogLoading()) { Chargement des types d’activité… }
-        @else { Le total inclut {{ days.format(summary.unknown) }} j dont le type d’activité est indisponible. }
-      </p>
-    }
-    <section class="card table-message">
-      <h2>Statut du CRA</h2>
-      @if (result.kind === 'ready') {
-        <span class="status" [attr.data-status]="result.cra.status">{{ statuses[result.cra.status] }}</span>
-        @if (result.cra.rejectionReason) {
-          <p class="rejection"><strong>Motif du rejet</strong><br>{{ result.cra.rejectionReason }}</p>
+  @let cra = result.kind === 'ready' ? result.cra : null;
+  @let s = totals();
+  @let tip = guidance[cra?.status ?? 'empty'];
+  @let editable = !future() && (result.kind === 'empty' || cra?.status === 'BROUILLON' || cra?.status === 'REJETE');
+  @let calendar = '/collaborateur/mon-cra';
+  @let org = '/collaborateur/organisation';
+
+  <section class="card hero" aria-live="polite">
+    <div>
+      <div class="line">
+        <h2>Mon CRA · {{ months[period().month - 1] }} {{ period().year }}</h2>
+        @if (cra) {
+          <span class="status" [attr.data-status]="cra.status">{{ statuses[cra.status] }}</span>
+        } @else if (result.kind === 'empty') {
+          <span class="status">Non créé</span>
         }
+      </div>
+      @if (result.kind === 'loading') {
+        <p>Chargement du CRA…</p>
+      } @else if (result.kind === 'error') {
+        <p class="error">Impossible de charger cette période.</p>
+        <button type="button" (click)="retry()">Réessayer</button>
       } @else {
-        <p class="empty">Aucun CRA pour cette période.</p>
+        <p>{{ future() ? 'La saisie n’est pas ouverte pour ce mois.' : tip[1] }}</p>
+        @if (cra?.status === 'REJETE' && cra?.rejectionReason) {
+          <p class="rejection"><strong>Motif du rejet</strong><br>{{ cra?.rejectionReason }}</p>
+        }
+        <a class="primary" [routerLink]="calendar" [queryParams]="period()">
+          {{ future() ? (cra ? 'Consulter mon CRA' : 'Voir le calendrier') : tip[0] }} →
+        </a>
       }
-    </section>
+    </div>
+    @if (cra || result.kind === 'empty') {
+      <div class="amount"><strong>{{ days.format(s.total) }} j</strong>déclarés sur le mois</div>
+    }
+  </section>
+
+  @if (cra || result.kind === 'empty') {
+    <dl class="indicators">
+      <div class="card">
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v13H3zM8 7V4h8v3M3 12h18M12 11v3"/></svg>Jours travaillés</dt>
+        <dd>{{ s.unknown ? '—' : days.format(s.work) + ' j' }}</dd>
+      </div>
+      <div class="card">
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>Jours d’absence</dt>
+        <dd>{{ s.unknown ? '—' : days.format(s.absence) + ' j' }}</dd>
+      </div>
+      <div class="card">
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 15l3 3 5-5"/></svg>Total déclaré</dt>
+        <dd>{{ days.format(s.total) }} j</dd>
+      </div>
+      <div class="card">
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/></svg>Dates partiellement déclarées</dt>
+        <dd>{{ s.partial }}</dd>
+      </div>
+    </dl>
+    @if (s.unknown) {
+      <p class="card" role="status">
+        @if (catalog() === undefined) { Chargement des activités… }
+        @else { Répartitions indisponibles. Le total inclut {{ days.format(s.unknown) }} j sans type d’activité identifié. }
+      </p>
+    } @else if (s.total) {
+      <div class="grid">
+        <section class="card">
+          <h2>Travail par projet</h2>
+          @for (p of s.projects; track p.id) {
+            <div class="line"><span>{{ p.name }}</span><b>{{ days.format(p.days) }} j</b></div>
+            <div class="track"><i [style.width.%]="100 * p.days / s.work"></i></div>
+          } @empty { <p class="empty">Aucun travail déclaré ce mois-ci.</p> }
+        </section>
+        <section class="card">
+          <h2>Travail et absence</h2>
+          <div class="track split"><i [style.width.%]="100 * s.work / s.total"></i></div>
+          <div class="line"><span class="work">Travail</span><b>{{ days.format(s.work) }} j</b></div>
+          <div class="line"><span class="absence">Absence</span><b>{{ days.format(s.absence) }} j</b></div>
+        </section>
+      </div>
+    }
   }
+
+  <div class="grid">
+    <section class="card">
+      <h2>Mon évolution sur six mois</h2>
+      @if (trend(); as chart) {
+        @for (row of chart.rows; track row.year * 12 + row.month) {
+          <div class="month">
+            <span>{{ months[row.month - 1].slice(0, 3) }} {{ row.year }}</span>
+            <div class="track"><i [style.width.%]="100 * (row.days ?? 0) / chart.max"></i></div>
+            <b>{{ row.days == null ? '—' : days.format(row.days) + ' j' }}</b>
+            <span class="status" [attr.data-status]="row.status">{{ row.status ? statuses[row.status] : 'Sans CRA' }}</span>
+          </div>
+        }
+      } @else { <p>{{ trend() === undefined ? 'Chargement…' : 'Historique indisponible.' }}</p> }
+    </section>
+    <div class="stack">
+      <section class="card">
+        <h2>Mes projets actuels</h2>
+        @if (projects(); as assigned) {
+          <div class="chips">
+            @for (project of assigned; track project.id) {
+              <span>{{ project.name }}</span>
+            } @empty { Aucun projet affecté actuellement. }
+          </div>
+        } @else { <p>{{ projects() === undefined ? 'Chargement…' : 'Affectations indisponibles.' }}</p> }
+        <a [routerLink]="calendar" [queryParams]="period()">Voir le calendrier CRA →</a>
+      </section>
+      <section class="card">
+        <h2>Mon équipe</h2>
+        @if (team(); as group) {
+          <p>Manager direct · <strong>{{ group.manager || 'Non visible' }}</strong></p>
+          <div class="chips">
+            @for (initials of group.initials; track $index) { <span aria-hidden="true">{{ initials }}</span> }
+            {{ group.count }} {{ group.count === 1 ? 'collègue visible' : 'collègues visibles' }}
+          </div>
+        } @else { <p>{{ team() === undefined ? 'Chargement…' : 'Équipe indisponible.' }}</p> }
+        <a [routerLink]="org">Voir mon organisation →</a>
+      </section>
+    </div>
+  </div>
+
+  <nav class="card" aria-label="Actions rapides">
+    <h2>Actions rapides</h2>
+    <div class="shortcuts">
+      <a [routerLink]="calendar" [queryParams]="period()">{{ editable ? 'Remplir mon calendrier CRA' : 'Voir mon calendrier CRA' }}</a>
+      <a routerLink="/collaborateur/historique">Consulter mon historique</a>
+      <a [routerLink]="org">Consulter mon organisation</a>
+      @if (cra) {
+        <app-cra-pdf-export [year]="cra.year" [month]="cra.month" (sessionExpired)="layout.logout(true)" />
+      }
+    </div>
+  </nav>
 </section>

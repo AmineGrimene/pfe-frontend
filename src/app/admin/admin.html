@@ -70,6 +70,8 @@
   </aside>
 
   <div class="dashboard-content">
-    <router-outlet />
+    <app-page-navigation #navigation>
+      <router-outlet (deactivate)="navigation.leaving($event)" />
+    </app-page-navigation>
   </div>
 </div>

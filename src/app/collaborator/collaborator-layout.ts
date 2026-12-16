@@ -2,11 +2,12 @@ import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { timer } from 'rxjs';
+import { PageNavigation } from '../page-navigation';
 import { AuthService } from '../auth.service';
 
 @Component({
   selector: 'app-collaborator-layout',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, PageNavigation],
   templateUrl: './collaborator-layout.html',
   styleUrl: '../admin/admin-dashboard.css'
 })

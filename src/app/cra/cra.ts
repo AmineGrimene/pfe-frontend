@@ -1,3 +1,4 @@
+import { injectReturnPeriod } from '../page-navigation';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, OnInit, signal, viewChild } from '@angular/core';
@@ -28,6 +29,7 @@ export class Cra implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly fb = inject(FormBuilder);
   private readonly today = new Date();
+  private readonly returnPeriod = injectReturnPeriod();
   private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
   private readonly refresh = new Subject<void>();
 
@@ -650,7 +652,12 @@ export class Cra implements OnInit {
     this.layout.logout(sessionExpired);
   }
 
+  navigationPeriod() {
+    return this.period.valid ? this.period.getRawValue() : undefined;
+  }
+
   private initialPeriodValue(key: 'year' | 'month', max: number, fallback: number): number {
+    if (this.returnPeriod) return this.returnPeriod[key];
     if (this.layout instanceof ManagerLayout) return fallback;
     const value = Number(this.query.get(key));
     return Number.isInteger(value) && value >= 1 && value <= max ? value : fallback;

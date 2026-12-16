@@ -3,7 +3,6 @@
 .period-controls input { width: 7rem; }
 
 a { color: var(--accent-dark); }
-.shortcut { display: inline-block; margin-bottom: 20px; font-weight: 600; }
 :is(a, .table-scroll):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .indicators {
