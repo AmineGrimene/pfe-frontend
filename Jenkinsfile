@@ -5,6 +5,9 @@ pipeline {
         NEXUS_RAW = 'https://nexus.example.org/repository/frontend-raw'
         K8S_NAMESPACE = 'default'
     }
+    tools   {
+        nodejs 'node-22'
+            }
     stages {
         stage('Checkout') {
             steps {
