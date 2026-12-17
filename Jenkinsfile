@@ -26,13 +26,28 @@ pipeline {
         stage('Run tests') {
             steps { sh 'npm test -- --watch=false' }
         }
-        stage('SonarQube Analysis') {
-            steps {
-                withSonarQubeEnv('SonarQube') {
-                    sh '''sonar-scanner -Dsonar.projectKey=demopfe-frontend -Dsonar.sources=src -Dsonar.tests=src -Dsonar.test.inclusions=**/*.spec.ts -Dsonar.exclusions=**/*.spec.ts'''
+        
+        
+            stage('SonarQube Analysis') {
+                steps {
+                    script {
+                        def scannerHome = tool 'SonarQube'
+
+                        withSonarQubeEnv('SonarQube') {
+                            sh """
+                                "${scannerHome}/bin/sonar-scanner" \
+                                -Dsonar.projectKey=demopfe-frontend \
+                                -Dsonar.projectName=demopfe-frontend \
+                                -Dsonar.sources=src \
+                                -Dsonar.tests=src \
+                                -Dsonar.test.inclusions=**/*.spec.ts \
+                                -Dsonar.exclusions=**/*.spec.ts
+                            """
+                        }
+                    }
                 }
             }
-        }
+
         stage('Quality Gate') {
             steps {
                 timeout(time: 10, unit: 'MINUTES') {
