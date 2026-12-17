@@ -1,3 +1,4 @@
+import { API_URL } from './api-url';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { concatWith, filter, finalize, NEVER, Observable, shareReplay, tap, throwError } from 'rxjs';
@@ -34,7 +35,7 @@ export interface LoginResponse {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly api = 'http://localhost:8081/api';
+  private readonly api = API_URL;
   private readonly url = this.api + '/auth';
   private readonly photos = new Map<number, Observable<Blob>>();
   private readonly accessToken = signal<string | null>(null);

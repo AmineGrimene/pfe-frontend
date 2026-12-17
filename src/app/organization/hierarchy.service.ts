@@ -1,3 +1,4 @@
+import { API_URL } from '../api-url';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { throwError } from 'rxjs';
@@ -19,7 +20,7 @@ export class HierarchyService {
     const token = this.auth.getAdminToken() ?? this.auth.getManagerToken() ?? this.auth.getCollaboratorToken();
     if (!token) return throwError(() => new HttpErrorResponse({ status: 401 }));
 
-    return this.http.get<HierarchyMember[]>('http://localhost:8081/api/hierarchy', {
+    return this.http.get<HierarchyMember[]>(API_URL + '/hierarchy', {
       headers: { Authorization: `Bearer ${token}` }
     });
   }

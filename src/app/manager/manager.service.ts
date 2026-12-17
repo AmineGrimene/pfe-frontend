@@ -1,3 +1,4 @@
+import { API_URL } from '../api-url';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, forkJoin, of, throwError } from 'rxjs';
@@ -34,7 +35,7 @@ export type TeamCraSummary = CraPeriod & Pick<CraResponse, 'status'> & { totalDe
 export class ManagerService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
-  private readonly url = 'http://localhost:8081/api';
+  private readonly url = API_URL;
 
   dashboard(year: number, month: number) {
     return this.request<ManagerDashboardResponse>('GET', `/manager/cra/dashboard/${year}/${month}`);

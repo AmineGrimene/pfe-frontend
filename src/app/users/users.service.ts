@@ -1,3 +1,4 @@
+import { API_URL } from '../api-url';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, throwError } from 'rxjs';
@@ -24,7 +25,7 @@ export interface User extends UpdateUser {
 export class UsersService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
-  private readonly url = 'http://localhost:8081/api/admin/users';
+  private readonly url = API_URL + '/admin/users';
 
   list(): Observable<User[]> {
     return this.request<User[]>('GET');

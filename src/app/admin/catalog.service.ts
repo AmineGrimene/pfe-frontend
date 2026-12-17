@@ -1,3 +1,4 @@
+import { API_URL } from '../api-url';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { map, Observable, throwError } from 'rxjs';
@@ -20,7 +21,7 @@ export interface CatalogItem extends CatalogInput {
 export class CatalogService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
-  private readonly url = 'http://localhost:8081/api/admin';
+  private readonly url = API_URL + '/admin';
 
   list(resource: CatalogResource, includeAbsences = false): Observable<CatalogItem[]> {
     const items = this.request<CatalogItem[]>('GET', resource);
@@ -58,7 +59,7 @@ export class CatalogService {
   private projectRequest<T>(method: string, path: string) {
     const token = this.auth.getAdminToken() ?? this.auth.getManagerToken();
     if (!token) return throwError(() => new HttpErrorResponse({ status: 401 }));
-    return this.http.request<T>(method, `http://localhost:8081/api/${path}`, {
+    return this.http.request<T>(method, `${API_URL}/${path}`, {
       headers: { Authorization: `Bearer ${token}` }
     });
   }
