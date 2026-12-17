@@ -1,9 +1,5 @@
 pipeline {
-    agent { label 'frontend-linux' }
-    options {
-        skipDefaultCheckout(true)
-        disableConcurrentBuilds()
-    }
+    agent any
     environment {
         IMAGE = 'DOCKERHUB_USERNAME/demopfe-frontend'
         NEXUS_RAW = 'https://nexus.example.org/repository/frontend-raw'
