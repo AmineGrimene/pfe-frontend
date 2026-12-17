@@ -5,7 +5,8 @@ import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, I
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { catchError, EMPTY, finalize, map, merge, of, startWith, Subject, switchMap, tap, type Observable } from 'rxjs';
+import { catchError, distinctUntilChanged, EMPTY, finalize, map, merge, of, startWith, Subject, switchMap, tap, type Observable } from 'rxjs';
+import { CompanyHolidayService } from '../holidays/company-holiday.service';
 import { CollaboratorLayout } from '../collaborator/collaborator-layout';
 import { ManagerLayout } from '../manager/manager-layout';
 import { CraPdfExport } from './cra-pdf-export';
@@ -61,7 +62,7 @@ export class Cra implements OnInit {
   readonly entryForm = this.fb.group({
     activityId: this.fb.control<number | null>(null, Validators.required),
     projectId: this.fb.control<number | null>(null),
-    fraction: this.fb.nonNullable.control(1),
+    fraction: this.fb.control<number | null>(1, Validators.required),
     comment: this.fb.nonNullable.control('')
   });
   private readonly activityId = toSignal(this.entryForm.controls.activityId.valueChanges, { initialValue: null });
@@ -73,6 +74,18 @@ export class Cra implements OnInit {
       Validators.required, Validators.min(1), Validators.max(9999), Validators.pattern(/^\d+$/)
     ]]
   });
+
+  private readonly holidayApi = inject(CompanyHolidayService);
+  readonly holidays = toSignal(this.period.controls.year.valueChanges.pipe(
+    startWith(this.period.controls.year.value),
+    map(year => this.period.controls.year.valid ? year : null),
+    distinctUntilChanged(),
+    switchMap(year => year === null ? of(undefined) : this.holidayApi.getByYear(year).pipe(
+      map(items => new Map(items.map(item => [item.holidayDate, item.name]))),
+      startWith(undefined),
+      catchError(() => of(null))
+    ))
+  ));
 
   readonly view = toSignal(merge(this.period.valueChanges.pipe(tap(() => this.closeActions())), this.refresh).pipe(
     startWith(null),
@@ -156,6 +169,11 @@ export class Cra implements OnInit {
   });
 
   readonly brushMode = signal(false);
+  readonly updating = signal(false);
+  readonly grouped = computed(() => this.brushMode() || this.updating());
+  readonly selectedEntryIds = signal(new Set<number>());
+  readonly offerReload = signal(false);
+  readonly choices = viewChild<ElementRef<HTMLElement>>('choices');
   readonly preview = signal(false);
   readonly dates = signal(new Set<string>());
   readonly batchNotice = signal('');
@@ -227,7 +245,8 @@ export class Cra implements OnInit {
   });
 
   private conflict(day: { key: string; total: number; entries: CraEntry[] }): string {
-    const { activityId, projectId, fraction = 1 } = this.values();
+    const { activityId, projectId } = this.values();
+    const fraction = this.values().fraction ?? 1;
     if (day.key > this.todayKey) return 'Date future';
     if (!this.canAdd(day.key)) return 'CRA verrouillé';
     if (day.total >= 1) return 'Journée complète';
@@ -272,7 +291,7 @@ export class Cra implements OnInit {
     this.closeActions();
     this.brushMode.set(true);
     this.focusedDate.set('');
-    this.entryForm.reset();
+    this.entryForm.reset({ fraction: 1 });
     afterNextRender(() => this.firstCard()?.nativeElement.focus(), { injector: this.injector });
     this.loadAssignedProjects();
   }
@@ -312,6 +331,14 @@ export class Cra implements OnInit {
 
   // Native clicks handle taps, keyboard activation and assistive technology.
   activateDay(event: MouseEvent, key: string): void {
+    if (this.updating()) {
+      const day = this.calendar()?.days.find(item => item.key === key);
+      if (!day?.entries.length || this.preview() || this.saving() || !this.canEdit()) return;
+      this.selectedDate.set(key);
+      if (day.entries.length === 1) this.toggleEntry(day.entries[0]);
+      else afterNextRender(() => this.choices()?.nativeElement.focus(), { injector: this.injector });
+      return;
+    }
     if (!this.brushMode()) return this.selectDay(key);
     if (this.gesture) return;
     // A captured mouse/pen stroke was already handled on the grid.
@@ -395,6 +422,89 @@ export class Cra implements OnInit {
     this.actionError.set('');
   }
 
+  startUpdate(): void {
+    const state = this.view();
+    if (!this.canEdit() || state.kind !== 'ready' || !state.cra.entries.length || this.saving()) return;
+    this.closeActions();
+    this.updating.set(true);
+    this.entryForm.reset({ fraction: null });
+    this.loadAssignedProjects();
+  }
+
+  clearEntries(): void {
+    this.selectedEntryIds.set(new Set());
+  }
+
+  toggleEntry(entry: CraEntry): void {
+    if (!this.updating() || !this.canEdit() || this.saving() || this.preview()) return;
+    const ids = new Set(this.selectedEntryIds());
+    if (!ids.delete(entry.id)) {
+      for (const row of this.replacements().rows) {
+        if (row.entry.date === entry.date) ids.delete(row.entry.id);
+      }
+      ids.add(entry.id);
+    }
+    this.selectedEntryIds.set(ids);
+  }
+
+  readonly replacements = computed(() => {
+    const ids = this.selectedEntryIds();
+    const { activityId, projectId, fraction, comment } = this.values();
+    const project = this.requiresProject() ? projectId : null;
+    const rows = (this.calendar()?.days ?? []).flatMap(day =>
+      day.entries.filter(entry => ids.has(entry.id)).map(entry => {
+        const duplicate = day.entries.some(other => other.id !== entry.id &&
+          other.activityId === activityId && other.projectId === project);
+        const overflow = fraction && day.total - entry.fraction + fraction > 1;
+        const error = duplicate ? 'Activité déjà déclarée pour ce projet.'
+          : overflow ? 'Le total dépasserait 1 jour.' : '';
+        return { entry, error };
+      })
+    );
+    const byDate = new Map(rows.map(row => [row.entry.date, row]));
+    return {
+      rows, byDate,
+      blocked: !rows.length || rows.length !== ids.size || byDate.size !== rows.length || rows.some(row => row.error),
+      before: rows.reduce((sum, row) => sum + row.entry.fraction, 0),
+      after: rows.length * (fraction ?? 0),
+      erased: comment?.trim() ? 0 : rows.filter(row => row.entry.comment?.trim()).length
+    };
+  });
+
+  saveUpdate(details: HTMLElement, confirm = false): void {
+    if (!this.updating() || !this.canEdit() || this.saving() || this.preview() !== confirm ||
+        this.entryForm.invalid || this.replacements().blocked) return;
+    this.actionError.set('');
+    const fields = this.validatedFields();
+    if (!fields) return;
+    if (!confirm) {
+      this.preview.set(true);
+      afterNextRender(() => details.querySelector('h2')?.focus(), { injector: this.injector });
+      return;
+    }
+    const { year, month } = this.period.getRawValue();
+    const entryIds = this.replacements().rows.map(row => row.entry.id);
+    this.saving.set(true);
+    this.offerReload.set(false);
+    this.service.updateBatch(year, month, { entryIds, ...fields }).pipe(
+      takeUntilDestroyed(this.destroyRef), finalize(() => this.saving.set(false))
+    ).subscribe({
+      next: entries => {
+        this.closeActions();
+        this.batchNotice.set(entries.length === 1 ? '1 déclaration modifiée.' : entries.length + ' déclarations modifiées.');
+        this.refresh.next();
+      },
+      error: (error: HttpErrorResponse) => {
+        if (error.status === 401) return this.logout(true);
+        this.preview.set(false);
+        const uncertain = !error.status || error.status === 408 || error.status >= 500;
+        this.offerReload.set(uncertain || error.status === 409 || error.status === 404);
+        this.actionError.set(uncertain ? 'Résultat incertain. Actualisez le CRA avant de réessayer.'
+          : error.error?.detail || this.mutationError(error, false));
+      }
+    });
+  }
+
   saveBrush(details?: HTMLElement): void {
     if (!this.brushMode() || this.saving() || this.gesture || !this.dates().size) return;
     const { rows, conflicts } = this.selection();
@@ -438,6 +548,7 @@ export class Cra implements OnInit {
   }
 
   reload(): void {
+    if (this.updating()) this.closeActions();
     this.refresh.next();
   }
 
@@ -481,6 +592,9 @@ export class Cra implements OnInit {
   }
 
   closeActions(): void {
+    this.updating.set(false);
+    this.clearEntries();
+    this.offerReload.set(false);
     this.brushMode.set(false);
     this.clearDates();
     this.batchNotice.set('');
@@ -514,7 +628,7 @@ export class Cra implements OnInit {
   private validatedFields(): Omit<CraEntryInput, 'date'> | undefined {
     const { activityId, projectId, fraction, comment } = this.entryForm.getRawValue();
     const type = activityId === null ? undefined : this.activityTypes().get(activityId);
-    if (activityId === null || !type || !this.fractions.includes(fraction)) {
+    if (activityId === null || !type || fraction === null || !this.fractions.includes(fraction)) {
       this.actionError.set('Sélectionnez une activité et une fraction de journée.');
       return;
     }

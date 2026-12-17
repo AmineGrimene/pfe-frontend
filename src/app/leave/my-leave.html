@@ -1,0 +1,102 @@
+﻿<div class="page-content">
+  <header class="page-title">
+    <h1>Mes congés</h1>
+    <span class="status">{{ year }}</span>
+  </header>
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  @if (data(); as info) {
+    <dl class="summary" aria-label="Solde annuel">
+      <div class="card"><dt>Solde disponible</dt><dd>{{ info.balance.availableDays }} j</dd></div>
+      <div class="card"><dt>Jours attribués</dt><dd>{{ info.summary.allocatedDays }} j</dd></div>
+      <div class="card"><dt>Jours utilisés</dt><dd>{{ info.summary.usedDays }} j</dd></div>
+    </dl>
+  }
+
+  <form class="card editor" [formGroup]="form" (ngSubmit)="submit()">
+    <h2>Nouvelle demande de congé</h2>
+    <div class="fields">
+      <label>Type de congé
+        <select formControlName="leaveType" required>
+          <option value="" disabled>Choisir un type</option>
+          @for (type of options; track type) { <option [value]="type">{{ types[type] }}</option> }
+        </select>
+        @if (fields.leaveType.touched && fields.leaveType.invalid) { <small class="error">Choisissez un type de congé.</small> }
+      </label>
+      <label>Date de début
+        <input type="date" formControlName="startDate" required>
+        @if (fields.startDate.touched && fields.startDate.invalid) { <small class="error">Indiquez la date de début.</small> }
+      </label>
+      <label>Date de fin
+        <input type="date" formControlName="endDate" required>
+        @if (fields.endDate.touched && fields.endDate.invalid) { <small class="error">Indiquez la date de fin.</small> }
+      </label>
+      <label>Durée
+        <select formControlName="durationType">
+          <option value="JOURNEE_COMPLETE">Journée complète</option>
+          <option value="DEMI_JOURNEE">Demi-journée</option>
+        </select>
+      </label>
+    </div>
+    @if (form.hasError('dateOrder')) {
+      <p class="error" role="alert">La date de fin doit être égale ou postérieure à la date de début.</p>
+    }
+    <label class="reason">Motif (facultatif)
+      <textarea rows="2" formControlName="comment" placeholder="Précisez votre demande si nécessaire"></textarea>
+      <small [class.error]="fields.comment.invalid">{{ fields.comment.value.length }} / 500 caractères</small>
+    </label>
+    @if (fields.comment.invalid) { <p class="error" role="alert">Limitez le motif à 500 caractères.</p> }
+    <div class="actions form-actions">
+      <button type="submit" [disabled]="busy()" class="primary">Envoyer la demande</button>
+    </div>
+  </form>
+
+  <section class="card history">
+    <h2>Historique des demandes</h2>
+    @if (data()?.history?.length) {
+      <div class="table-scroll" role="region" aria-label="Historique des congés" tabindex="0">
+        <table>
+          <thead><tr><th>Type de congé</th><th>Période</th><th>Durée</th><th>Statut</th><th>Motif</th><th>Actions</th></tr></thead>
+          <tbody>
+            @for (item of data()?.history; track item.id) {
+              @let open = expanded() === item.id;
+              <tr>
+                <td>{{ types[item.leaveType] }}</td>
+                <td data-label="Période">
+                  {{ item.startDate | date:'dd/MM/yyyy' }}
+                  @if (item.startDate !== item.endDate) { au {{ item.endDate | date:'dd/MM/yyyy' }} }
+                </td>
+                <td data-label="Durée">{{ item.durationType === 'DEMI_JOURNEE' ? 'Demi-journée' : item.dayCount + ' j' }}</td>
+                <td data-label="Statut"><span class="status" [attr.data-status]="item.status">{{ labels[item.status] }}</span></td>
+                <td data-label="Motif">
+                  <div>
+                    {{ item.comment || '—' }}
+                    @if (item.rejectionReason) {
+                      <p class="rejection"><strong>Motif du refus</strong> · {{ item.rejectionReason }}</p>
+                    }
+                  </div>
+                </td>
+                <td><div class="actions">
+                  <button type="button" [attr.aria-expanded]="open" (click)="expanded.set(open ? null : item.id)">
+                    {{ open ? 'Masquer' : 'Détails' }}
+                  </button>
+                  @if (item.status === 'EN_ATTENTE') {
+                    <button type="button" [disabled]="busy()" (click)="cancel(item.id)">Annuler</button>
+                  }
+                </div></td>
+              </tr>
+              @if (open) {
+                <tr><td colspan="6" class="details">
+                  <strong>{{ types[item.leaveType] }} · {{ labels[item.status] }}</strong>
+                  <p>Du {{ item.startDate | date:'dd/MM/yyyy' }} au {{ item.endDate | date:'dd/MM/yyyy' }} · {{ item.durationType === 'DEMI_JOURNEE' ? 'Demi-journée' : item.dayCount + ' j' }}</p>
+                  {{ item.comment || 'Aucun motif renseigné' }}
+                </td></tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (data()) {
+      <p class="table-message">Vous n'avez pas encore de demande de congé.</p>
+    }
+  </section>
+</div>

@@ -4,6 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { LeaveService } from '../leave/leave.service';
 import { BehaviorSubject, type Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { HierarchyService } from '../organization/hierarchy.service';
 import { CraPdfExport } from '../cra/cra-pdf-export';
@@ -15,9 +16,19 @@ import { CollaboratorLayout } from './collaborator-layout';
   selector: 'app-collaborator-dashboard',
   imports: [RouterLink, CraPdfExport, Avatar],
   templateUrl: './collaborator-dashboard.html',
-  styleUrls: ['../admin/admin-page.css', './collaborator-pages.css', './collaborator-dashboard.css']
+  styleUrls: ['../admin/admin-page.css', './collaborator-pages.css', './collaborator-dashboard.css', '../leave/dashboard-leave.css']
 })
 export class CollaboratorDashboard {
+  private readonly leaves = inject(LeaveService);
+  readonly leaveYear = new Date().getFullYear();
+  readonly leaveBalance = toSignal(this.leaves.balance(this.leaveYear).pipe(
+    catchError(() => of(null))
+  ));
+  readonly pendingLeaves = toSignal(this.leaves.myRequests().pipe(
+    map(requests => requests.filter(request => request.status === 'EN_ATTENTE').length),
+    catchError(() => of(null))
+  ));
+
   private readonly service = inject(CraService);
   protected readonly layout = inject(CollaboratorLayout);
   private readonly today = new Date();

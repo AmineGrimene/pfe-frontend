@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { forkJoin, throwError } from 'rxjs';
+import { API_URL } from '../api-url';
 import { AuthService } from '../auth.service';
 
 export type CraStatus = 'BROUILLON' | 'SOUMIS' | 'REJETE' | 'VALIDE';
@@ -18,6 +19,7 @@ export interface CraEntry {
 export type CraEntryInput = Omit<CraEntry, 'id'>;
 
 export type CraBatchInput = Omit<CraEntryInput, 'date'> & { dates: string[] };
+export type CraBatchUpdateInput = Omit<CraEntryInput, 'date'> & { entryIds: number[] };
 
 export interface CraResponse {
   id: number;
@@ -45,7 +47,7 @@ export interface ActivityLabel extends CatalogLabel {
 export class CraService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
-  private readonly url = 'http://localhost:8081/api';
+  private readonly url = API_URL;
 
   read(year: number, month: number) {
     return this.request<CraResponse>('GET', `/cra/${year}/${month}`);
@@ -81,6 +83,10 @@ export class CraService {
     return this.request<CraEntry[]>('POST', `/cra/${year}/${month}/entries/batch`, input);
   }
 
+  updateBatch(year: number, month: number, input: CraBatchUpdateInput) {
+    return this.request<CraEntry[]>('PUT', `/cra/${year}/${month}/entries/batch`, input);
+  }
+
   updateEntry(year: number, month: number, id: number, input: CraEntryInput) {
     return this.request<CraEntry>('PUT', `/cra/${year}/${month}/entries/${id}`, input);
   }
@@ -97,7 +103,7 @@ export class CraService {
     });
   }
 
-  private request<T>(method: string, path: string, body?: CraEntryInput | CraBatchInput) {
+  private request<T>(method: string, path: string, body?: CraEntryInput | CraBatchInput | CraBatchUpdateInput) {
     const token = this.getToken();
     if (!token) return throwError(() => new HttpErrorResponse({ status: 401 }));
 

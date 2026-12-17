@@ -1,0 +1,91 @@
+<div class="page-content">
+  <header class="page-title">
+    <div><h1>Calendrier de l'entreprise</h1><p>Configuration des jours fériés</p></div>
+    @if (!loading() && !loadError()) {
+      <span class="status">{{ year() }} · {{ items().length }} {{ items().length === 1 ? 'jour férié' : 'jours fériés' }}</span>
+    }
+  </header>
+  @if (notice()) { <p role="status" class="success">{{ notice() }}</p> }
+  <div class="layout">
+    <fieldset class="actions navigation" [disabled]="busy()" aria-label="Période">
+      <button (click)="move(-12)" aria-label="Année précédente">−1 an</button>
+      <button (click)="move(-1)" aria-label="Mois précédent" title="Mois précédent">‹</button>
+      <strong aria-live="polite">{{ label(period(), monthLabel) }}</strong>
+      <button (click)="move(1)" aria-label="Mois suivant" title="Mois suivant">›</button>
+      <button (click)="move(12)" aria-label="Année suivante">+1 an</button>
+    </fieldset>
+    @if (loading()) {
+      <p class="card table-message" role="status">Chargement du calendrier…</p>
+    } @else if (loadError()) {
+      <div class="card table-message error" role="alert">{{ loadError() }} <button (click)="load()">Réessayer</button></div>
+    } @else {
+      <section class="card grid" aria-label="Calendrier mensuel">
+        @for (label of weekdays; track label) { <small>{{ label }}</small> }
+        @for (day of days(); track day.key) {
+          @let holiday = byDate().get(day.key);
+          <button [style.grid-column]="day.column" [class.holiday]="holiday" [disabled]="saving()"
+                  [attr.aria-current]="day.key === today ? 'date' : null" [attr.aria-pressed]="selected() === day.key"
+                  [attr.title]="holiday?.name" [attr.aria-label]="(day.key | date:'dd/MM/yyyy') + (holiday ? ' · ' + holiday.name : '')"
+                  (click)="select(day.key)">
+            <span>{{ day.number }}</span>
+            @if (holiday) { <small>{{ holiday.name }}</small> }
+          </button>
+        }
+      </section>
+      <section class="card editor panel" [class.empty]="!selected()" #panel>
+        @if (selected()) {
+          @let item = current();
+          <h2>{{ label(selected(), dateLabel) }}</h2>
+          @if (removing() && item) {
+            <p>Supprimer « <strong>{{ item.name }}</strong> » du {{ item.holidayDate | date:'dd/MM/yyyy' }} ?</p>
+            <p>Cette information disparaîtra des calendriers des utilisateurs. Les déclarations CRA resteront inchangées.</p>
+            <div class="actions">
+              <button class="primary" [disabled]="saving()" (click)="confirmDelete()">Confirmer la suppression</button>
+              <button [disabled]="saving()" (click)="select(selected())">Annuler</button>
+            </div>
+          } @else {
+            <p>{{ item ? 'Jour férié configuré' : 'Ajouter un jour férié' }}</p>
+            <form [formGroup]="form" (ngSubmit)="save()" (input)="error.set(''); notice.set('')">
+              <fieldset [disabled]="saving()">
+                <label>Date <input type="date" formControlName="holidayDate" required></label>
+                @if (form.controls.holidayDate.touched && form.controls.holidayDate.invalid) {
+                  <small class="error">Indiquez une date valide.</small>
+                }
+                <label>Nom du jour férié <input formControlName="name" required placeholder="Ex. Fête du Travail"></label>
+                @if (form.controls.name.touched && form.controls.name.invalid) {
+                  <small class="error">Saisissez un nom de 1 à 150 caractères, non vide.</small>
+                }
+                <div class="actions form-actions">
+                  <button class="primary" type="submit">{{ saving() ? 'Enregistrement…' : item ? 'Modifier' : 'Enregistrer' }}</button>
+                  <button type="button" (click)="select('')">Annuler</button>
+                  @if (item) { <button type="button" (click)="select(selected(), true)">Supprimer</button> }
+                </div>
+              </fieldset>
+            </form>
+          }
+          @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+        } @else {
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="3" />
+            <path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5" />
+          </svg>
+          <h2>Sélectionnez une date</h2>
+          <p>Choisissez un jour pour ajouter ou modifier un jour férié.</p>
+        }
+      </section>
+      <section class="card editor annual">
+        <h2>Jours fériés de {{ year() }}</h2>
+        @for (item of items(); track item.id) {
+          <div class="row actions">
+            <button class="entry" [disabled]="saving()" (click)="select(item.holidayDate); panel.scrollIntoView({block: 'nearest'})">
+              <time [attr.datetime]="item.holidayDate">{{ item.holidayDate | date:'dd/MM/yyyy' }}</time>
+              <span>{{ item.name }}</span>
+            </button>
+            <button [disabled]="saving()" (click)="select(item.holidayDate); panel.scrollIntoView({block: 'nearest'})">Modifier</button>
+            <button [disabled]="saving()" (click)="select(item.holidayDate, true); panel.scrollIntoView({block: 'nearest'})">Supprimer</button>
+          </div>
+        } @empty { <p>Aucun jour férié configuré pour cette année.</p> }
+      </section>
+    }
+  </div>
+</div>

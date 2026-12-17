@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { LeaveService } from '../leave/leave.service';
 import { catchError, forkJoin, map, of, startWith, Subject, switchMap } from 'rxjs';
 import type { Role } from '../auth.service';
 import { UsersService } from '../users/users.service';
@@ -19,9 +20,18 @@ interface AdminStatistics {
   selector: 'app-admin-overview',
   imports: [RouterLink, ProjectPortfolio],
   templateUrl: './admin-overview.html',
-  styleUrls: ['./admin-page.css', './admin-overview.css']
+  styleUrls: ['./admin-page.css', './admin-overview.css', '../leave/dashboard-leave.css']
 })
 export class AdminOverview {
+  readonly leaveYear = new Date().getFullYear();
+  readonly leaveStats = toSignal(inject(LeaveService).balances(this.leaveYear).pipe(
+    map(rows => ({
+      total: rows.length,
+      zero: rows.filter(row => row.balance.allocatedDays === 0).length
+    })),
+    catchError(() => of(null))
+  ));
+
   protected readonly admin = inject(Admin);
   readonly portfolio = viewChild(ProjectPortfolio);
   private readonly users = inject(UsersService);

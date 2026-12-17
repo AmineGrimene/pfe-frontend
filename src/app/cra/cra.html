@@ -53,13 +53,13 @@
         </div>
         <div class="view-toggle" role="group" aria-label="Vue du CRA">
           <button type="button" [disabled]="saving()" [attr.aria-pressed]="display() === 'calendar'" (click)="display.set('calendar')">Calendrier</button>
-          <button type="button" [disabled]="saving()" [attr.aria-pressed]="display() === 'list'" (click)="brushMode() && closeActions(); display.set('list')">Liste</button>
+          <button type="button" [disabled]="saving()" [attr.aria-pressed]="display() === 'list'" (click)="grouped() && closeActions(); display.set('list')">Liste</button>
         </div>
         @if (state.kind === 'ready') {
           <app-cra-pdf-export [year]="state.cra.year" [month]="state.cra.month"
                               (sessionExpired)="logout(true)" />
         }
-        @if (canSubmit() && !submissionOpen() && !brushMode()) {
+        @if (canSubmit() && !submissionOpen() && !grouped()) {
           <button type="button" class="primary" [disabled]="saving() || !!editor() || deleteId() !== null"
                   (click)="openSubmission()">Soumettre mon CRA</button>
         }
@@ -100,12 +100,17 @@
       }
 
       @if (display() === 'calendar') {
+        @if (holidays() === null) {
+          <p class="catalog-note" role="status">Informations sur les jours fériés indisponibles.</p>
+        }
+        @let changes = replacements();
         <div class="calendar-layout" [class.painting]="brushMode()" (window:blur)="endStroke()"
              (keydown.escape)="endStroke(); !saving() && preview.set(false)">
           <section class="card calendar" aria-labelledby="calendar-title">
             <div class="page-title heading">
               <h2 id="calendar-title">{{ months[period.controls.month.value - 1] }} {{ period.controls.year.value }}</h2>
-              @if (brushMode()) {
+              @if (grouped()) {
+                <strong>{{ updating() ? 'Modification groupée' : 'Création groupée' }}</strong>
                 <button type="button" [disabled]="saving()" (click)="closeActions()">Quitter</button>
               } @else if (canAdd(month.days[0].key) && !editor() && deleteId() === null && !submissionOpen()) {
                 <button type="button" class="primary view-toggle" [disabled]="saving() || catalogLoading() || catalogUnavailable()"
@@ -113,6 +118,10 @@
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 14 18 3a2 2 0 0 1 3 3L10 16M8 14c-5-1-3 5-6 6 5 2 11-1 8-4Z"/></svg>
                   Remplir mon calendrier
                 </button>
+                @if (canEdit() && state.kind === 'ready' && state.cra.entries.length) {
+                  <button type="button" [disabled]="saving() || catalogLoading() || catalogUnavailable()"
+                          (click)="startUpdate()">Modifier en groupe</button>
+                }
               } @else {
                 <span class="calendar-unit">Fractions en jours</span>
               }
@@ -154,7 +163,7 @@
                 </div>
               </div>
             }
-            <div class="calendar-grid" [class.brush]="brushMode()" [class.leave]="brushMode() && !requiresProject()"
+            <div class="calendar-grid" [class.brush]="grouped()" [class.leave]="brushMode() && !requiresProject()"
                  (pointerdown)="beginStroke($event)" (pointermove)="moveStroke($event)"
                  (pointerup)="endStroke($event)" (pointercancel)="endStroke($event)"
                  (lostpointercapture)="endStroke($event)" (keydown)="navigateDays($event)">
@@ -162,23 +171,25 @@
                 <span class="weekday" [attr.title]="weekday" aria-hidden="true">{{ weekday.slice(0, 3) }}</span>
               }
               @for (day of month.days; track day.key; let first = $first) {
+                @let holiday = holidays()?.get(day.key);
+                @let holidayLabel = holiday ? 'Jour férié — ' + holiday : '';
                 @let scale = day.total > 1 ? day.total : 1;
-                @let checked = brushMode() ? dates().has(day.key) : selectedDay()?.key === day.key;
-                @let reason = dayConflicts().get(day.key);
-                @let unavailable = brushMode() && !checked && (eraser() || !brushReady() || !!reason);
-                <button class="day" [class.painted]="brushMode() && checked" [attr.data-date]="day.key"
+                @let checked = updating() ? changes.byDate.has(day.key) : brushMode() ? dates().has(day.key) : selectedDay()?.key === day.key;
+                @let reason = updating() ? changes.byDate.get(day.key)?.error : dayConflicts().get(day.key);
+                @let unavailable = updating() ? !day.entries.length : brushMode() && !checked && (eraser() || !brushReady() || !!reason);
+                <button class="day" [class.painted]="grouped() && checked" [attr.data-date]="day.key"
                         [attr.tabindex]="brushMode() && day.key !== (focusedDate() || month.days[0].key) ? -1 : null"
                         (focus)="focusedDate.set(day.key)"
-                        [attr.title]="reason || null"
-                        [class.conflict]="brushMode() && checked && !!reason" type="button" [style.grid-column-start]="first ? day.column : null"
+                        [attr.title]="holidayLabel ? holidayLabel + (reason ? ' · ' + reason : '') : reason || null"
+                        [class.conflict]="grouped() && checked && !!reason" type="button" [style.grid-column-start]="first ? day.column : null"
                         [class.weekend]="day.column >= 6" [class.partial]="day.total > 0 && day.total < 1"
                         [class.complete]="day.total >= 1" [attr.aria-pressed]="checked"
-                        [attr.aria-label]="day.label + (day.total ? ', ' + fraction.format(day.total > 1 ? 1 : day.total) + ' jour déclaré' : ', aucune déclaration') + (reason ? ', ' + reason : '')"
-                        [disabled]="saving() || preview()" [attr.aria-disabled]="unavailable || null"
+                        [attr.aria-label]="day.label + (holidayLabel ? ', ' + holidayLabel : '') + (day.total ? ', ' + fraction.format(day.total > 1 ? 1 : day.total) + ' jour déclaré' : ', aucune déclaration') + (reason ? ', ' + reason : '')"
+                        [disabled]="saving() || preview() || (updating() && unavailable)" [attr.aria-disabled]="unavailable || null"
                         (click)="activateDay($event, day.key)">
                   <span class="day-number">
-                    {{ day.number }}
-                    @if (brushMode() && checked) {
+                    <span>{{ day.number }}@if (holiday) {<span class="error" aria-hidden="true">◆</span>}</span>
+                    @if (grouped() && checked) {
                       <svg class="mark" viewBox="0 0 16 16" aria-hidden="true">
                         <circle cx="8" cy="8" r="8" fill="currentColor" stroke="none" />
                         <path [attr.d]="reason ? 'M8 4v5 M8 12h0' : 'M4 8l3 3 5-6'" stroke="white" stroke-width="2" />
@@ -198,7 +209,59 @@
 
           @if (selectedDay(); as day) {
             <section #details class="card day-details" aria-labelledby="day-title">
-              @if (brushMode()) {
+              @if (updating()) {
+                <div class="message">
+                  <h2 id="day-title" tabindex="-1">{{ preview() ? 'Vérifier les modifications' : 'Sélectionnez les déclarations' }}</h2>
+                  <p aria-live="polite">{{ changes.rows.length }} {{ changes.rows.length === 1 ? 'déclaration sélectionnée' : 'déclarations sélectionnées' }}</p>
+                  @if (!preview() && day.entries.length > 1) {
+                    <fieldset #choices tabindex="-1">
+                      <legend>{{ day.label }} · Choisissez une déclaration</legend>
+                      @for (entry of day.entries; track entry.id) {
+                        <label class="view-toggle">
+                          <input type="radio" name="replacement" [checked]="selectedEntryIds().has(entry.id)"
+                                 (change)="toggleEntry(entry)">
+                          <span class="comment">{{ activityName(entry.activityId) }} · {{ projectName(entry.projectId) }}
+                            · {{ fraction.format(entry.fraction) }} j</span>
+                        </label>
+                      }
+                    </fieldset>
+                  }
+                  <ul class="picks">
+                    @for (row of changes.rows; track row.entry.id) {
+                      @let entry = row.entry;
+                      <li class="view-toggle">
+                        <span><strong>{{ entry.date | date:'dd/MM/yyyy' }}</strong> · {{ fraction.format(entry.fraction) }} j
+                          <br>{{ projectName(entry.projectId) }} · {{ activityName(entry.activityId) }}
+                          @if (row.error) { <br><strong class="error">{{ row.error }}</strong> }
+                        </span>
+                        @if (!preview()) {
+                          <button type="button" (click)="toggleEntry(entry)" [attr.aria-label]="'Retirer le ' + entry.date">Retirer</button>
+                        }
+                      </li>
+                    }
+                  </ul>
+                  @if (preview()) {
+                    @let fields = entryForm.getRawValue();
+                    <p class="comment"><strong>{{ activityName(fields.activityId!) }}</strong>
+                      @if (requiresProject()) { · {{ selectedProjectName() }} }
+                      <br>{{ fraction.format(fields.fraction!) }} j par déclaration
+                    </p>
+                    <p class="comment">Commentaire commun · {{ fields.comment.trim() || 'Aucun' }}</p>
+                    <p>Total sélectionné · {{ fraction.format(changes.before) }} j avant, {{ fraction.format(changes.after) }} j après</p>
+                    <strong>Les nouvelles valeurs remplaceront les informations existantes.</strong>
+                    @if (changes.erased) {
+                      <p class="error" role="alert">Commentaires qui seront supprimés · {{ changes.erased }}</p>
+                    }
+                    <div class="actions">
+                      <button type="button" [disabled]="saving()" (click)="preview.set(false)">Retour à l’édition</button>
+                      <button type="button" class="primary" [disabled]="saving() || changes.blocked || !canEdit()"
+                              (click)="saveUpdate(details, true)">{{ saving() ? 'Enregistrement…' : 'Confirmer la modification' }}</button>
+                    </div>
+                  } @else if (changes.rows.length) {
+                    <button type="button" (click)="clearEntries()">Tout désélectionner</button>
+                  }
+                </div>
+              } @else if (brushMode()) {
                 <div class="message">
                   <h2 id="day-title" tabindex="-1">{{ preview() ? 'Vérifier la déclaration' : 'Ma déclaration' }}</h2>
                   <p><strong>{{ dates().size }} {{ dates().size > 1 ? 'dates' : 'date' }}</strong>
@@ -207,7 +270,7 @@
                     @let fields = entryForm.getRawValue();
                     <p class="comment"><strong>{{ activityName(fields.activityId!) }}</strong>
                       @if (requiresProject()) { · {{ selectedProjectName() }} }
-                      <br>{{ fraction.format(fields.fraction) }} j par date
+                      <br>{{ fraction.format(fields.fraction!) }} j par date
                     </p>
                     @if (fields.comment.trim()) { <p class="comment">{{ fields.comment }}</p> }
                     <p>{{ months[period.controls.month.value - 1] }} {{ period.controls.year.value }} · {{ dateRanges() }}</p>
@@ -234,6 +297,9 @@
                   @if (day.total === 1) { <span class="calendar-unit">Journée complète · 1,00 j</span> }
                   @else if (day.total) { <span class="calendar-unit">{{ fraction.format(day.total) }} j déclarés</span> }
                 </div>
+                @if (holidays()?.get(day.key); as name) {
+                  <p class="message comment">◆ Jour férié — {{ name }}</p>
+                }
                 @if (canAdd(day.key) && day.total < 1 && !editor()) {
                   <div class="message">
                     <button type="button" class="primary" [disabled]="saving() || catalogLoading() || catalogUnavailable()"
@@ -273,13 +339,15 @@
                 }
               }
               @let edit = editor();
-              @if (edit || (brushMode() && !preview())) {
-                <form class="editor declaration-editor" [formGroup]="entryForm" (ngSubmit)="brushMode() ? saveBrush(details) : saveEntry()" [attr.aria-labelledby]="brushMode() ? 'day-title' : 'editor-title'">
+              @if (edit || (grouped() && !preview())) {
+                <form class="editor declaration-editor" [formGroup]="entryForm" (ngSubmit)="updating() ? saveUpdate(details) : brushMode() ? saveBrush(details) : saveEntry()" [attr.aria-labelledby]="grouped() ? 'day-title' : 'editor-title'">
                   @if (edit) { <h2 id="editor-title">{{ edit.id === null ? 'Nouvelle déclaration' : 'Modifier la déclaration' }}</h2> }
                   <fieldset [disabled]="saving()">
                     <div class="fields">
                       @if (edit) {
                         <label>Date <input type="text" [value]="edit.date | date:'dd/MM/yyyy'" readonly></label>
+                      }
+                      @if (edit || updating()) {
                         <label>Activité
                           <select formControlName="activityId" required>
                             <option [ngValue]="null" disabled>Sélectionner une activité</option>
@@ -328,27 +396,34 @@
                       } @else {
                         <label>Fraction de journée
                           <select formControlName="fraction">
+                            @if (updating()) { <option [ngValue]="null" disabled>Choisir une fraction</option> }
                             @for (value of fractions; track value) {
                               <option [ngValue]="value">{{ fraction.format(value) }} j</option>
                             }
                           </select>
                         </label>
                         <label>Commentaire <textarea formControlName="comment" rows="2"></textarea></label>
+                        @if (updating()) {
+                          <small>Le commentaire renseigné remplacera celui des déclarations sélectionnées. Laisser le champ vide supprimera leurs commentaires existants.</small>
+                        }
                       }
                     </div>
-                    @if (brushMode() && commentTooLong()) {
+                    @if (grouped() && commentTooLong()) {
                       <span class="error">Limite de 1 000 caractères.</span>
                     }
                     <div class="actions form-actions">
-                      <button type="submit" class="primary" [disabled]="(brushMode() && (!dates().size || !brushReady() || !!batch.conflicts.length)) || entryForm.invalid || (requiresProject() && projectsLoading())">
-                        {{ brushMode() ? 'Voir l’aperçu' : saving() ? 'Enregistrement…' : 'Enregistrer' }}
+                      <button type="submit" class="primary" [disabled]="(updating() && (changes.blocked || !brushReady())) || (brushMode() && (!dates().size || !brushReady() || !!batch.conflicts.length)) || entryForm.invalid || (requiresProject() && projectsLoading())">
+                        {{ grouped() ? 'Voir l’aperçu' : saving() ? 'Enregistrement…' : 'Enregistrer' }}
                       </button>
-                      @if (!brushMode()) { <button type="button" (click)="closeActions()">Annuler</button> }
+                      @if (!grouped()) { <button type="button" (click)="closeActions()">Annuler</button> }
                     </div>
                   </fieldset>
                 </form>
               }
               @if (actionError() && !submissionOpen()) { <p class="message error" role="alert">{{ actionError() }}</p> }
+              @if (offerReload()) {
+                <button type="button" (click)="reload()">Actualiser le CRA et quitter la sélection</button>
+              }
             </section>
           }
         </div>

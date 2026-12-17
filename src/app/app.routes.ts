@@ -31,6 +31,8 @@ export const routes: Routes = [
       { path: 'organisation', loadComponent: loadOrganization },
       { path: 'mon-profil', loadComponent: loadProfile },
       { path: '', pathMatch: 'full', loadComponent: () => import('./admin/admin-overview').then(m => m.AdminOverview) },
+      { path: 'conges', loadComponent: () => import('./leave/admin-balances').then(m => m.AdminBalances) },
+      { path: 'calendrier', loadComponent: () => import('./holidays/company-calendar').then(m => m.CompanyCalendar) },
       { path: 'users', loadComponent: () => import('./users/users').then(m => m.Users) },
       {
         path: 'projects',
@@ -55,6 +57,7 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', loadComponent: () => import('./manager/manager-dashboard').then(m => m.ManagerDashboard) },
       { path: 'validations', loadComponent: () => import('./manager/manager').then(m => m.Manager) },
       { path: 'mon-cra', loadComponent: () => import('./cra/cra').then(m => m.Cra) },
+      { path: 'conges', loadComponent: () => import('./leave/team-leave').then(m => m.TeamLeave) },
       { path: 'suivi-equipe', loadComponent: loadTeam },
       { path: 'suivi-equipe/:userId', loadComponent: loadTeam },
       { path: 'suivi-equipe/:userId/cra/:year/:month', loadComponent: loadTeam }
@@ -70,6 +73,7 @@ export const routes: Routes = [
       { path: 'mon-profil', loadComponent: loadProfile },
       { path: '', pathMatch: 'full', loadComponent: () => import('./collaborator/collaborator-dashboard').then(m => m.CollaboratorDashboard) },
       { path: 'mon-cra', loadComponent: () => import('./cra/cra').then(m => m.Cra) },
+      { path: 'mes-conges', loadComponent: () => import('./leave/my-leave').then(m => m.MyLeave) },
       { path: 'historique', loadComponent: () => import('./collaborator/collaborator-history').then(m => m.CollaboratorHistory) },
       { path: 'historique/:year/:month', loadComponent: () => import('./collaborator/collaborator-history').then(m => m.CollaboratorHistory) }
     ]

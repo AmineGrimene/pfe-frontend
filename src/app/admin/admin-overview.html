@@ -3,6 +3,21 @@
     <h1 id="overview-title">Tableau de bord</h1>
   </header>
 
+  <section class="card leave-card" aria-live="polite">
+    <h2>Soldes de congés · {{ leaveYear }}</h2>
+    @let stats = leaveStats();
+    @if (stats === undefined) {
+      <span>Chargement des soldes…</span>
+    } @else if (stats === null) {
+      <span class="error">Soldes indisponibles.</span>
+    } @else if (!stats.total) {
+      <span>Aucun utilisateur à afficher.</span>
+    } @else {
+      <span>Soldes à zéro (0 jour attribué) · <b>{{ stats.zero }}</b> sur {{ stats.total }}</span>
+    }
+    <a routerLink="/admin/conges">Gérer les soldes →</a>
+  </section>
+
   @let result = view();
   @if (result.kind === 'loading') {
     <p class="card table-message" role="status">Chargement des statistiques…</p>

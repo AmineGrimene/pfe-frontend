@@ -1,0 +1,53 @@
+﻿.page-content { container-type: inline-size; }
+.page-title, .summary, .editor { margin-bottom: 18px; }
+.summary div { padding: 14px 18px; border-radius: 14px; }
+.summary div:first-child { background: var(--accent-light, #fff3f6); border-color: #f5d5df; }
+.summary dt { font-size: 14px; }
+.summary div dd { margin-top: 4px; font-size: 24px; color: #85213c; }
+.summary div:nth-child(2) dd, .summary div:last-child dd { color: inherit; }
+.editor { padding: clamp(16px, 3cqi, 24px); }
+.editor h2, .history h2 { font-size: 20px; margin-bottom: 16px; }
+.editor :is(input, select, button), .toolbar input { height: 40px; padding-block: 6px; }
+.form-actions { margin-top: 12px; justify-content: flex-end; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; }
+.toolbar h2 { margin: 0; padding: 0; }
+.toolbar input { max-width: 340px; }
+.year-picker, .history .actions { flex-wrap: nowrap; gap: 8px; }
+.year-picker button, .history button, .allocation input {
+  height: 34px;
+  padding: 5px 10px;
+  font-size: 14px;
+}
+.year-picker button { width: 34px; font-size: 20px; line-height: 1; }
+.allocation input { width: 92px; }
+.allocation small { display: block; margin-top: 4px; color: #216842; font-weight: 600; }
+.table-scroll { border-radius: 0 0 18px 18px; }
+th, td { padding: 9px 12px; font-size: 14px; }
+td { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+td:last-child { white-space: normal; }
+td:first-child:not([colspan]) { font-weight: 600; }
+td[data-label="Motif"] { max-width: 260px; }
+.rejection { margin: 4px 0 0; color: #85213c; }
+[data-status=ANNULEE] { background: #eceef2; color: #495365; }
+[role=status] { overflow-wrap: anywhere; }
+
+@container (max-width: 840px) {
+  table, tbody, tr, td { display: block; }
+  thead { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden; }
+  tr { border-top: 1px solid #eee8ee; padding: 10px 16px; }
+  td { padding: 5px 0; border: 0; }
+  td[data-label] { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  td[data-label]::before { content: attr(data-label); color: var(--muted); }
+  td[data-label="Motif"] { max-width: none; }
+  .details { padding: 10px; border-radius: 8px; }
+  .allocation input { flex: 1; }
+  .history button, .allocation input { height: 38px; }
+}
+@container (max-width: 600px) {
+  .toolbar { flex-direction: column; align-items: stretch; }
+  .toolbar input { max-width: none; }
+  .fields, .summary { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .summary div { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; }
+  .summary div dd { margin: 0; font-size: 19px; }
+  .form-actions button { width: 100%; }
+}

@@ -18,12 +18,13 @@ type DashboardState =
   selector: 'app-manager-dashboard',
   imports: [RouterLink, ProjectPortfolio],
   templateUrl: './manager-dashboard.html',
-  styleUrls: ['../admin/admin-page.css', './manager-dashboard.css']
+  styleUrls: ['../admin/admin-page.css', './manager-dashboard.css', '../leave/dashboard-leave.css']
 })
 export class ManagerDashboard {
   readonly portfolio = viewChild(ProjectPortfolio);
   private readonly api = inject(ManagerService);
   protected readonly layout = inject(ManagerLayout);
+  readonly pendingLeaves = this.layout.pendingLeaveCount;
   private readonly today = new Date();
   private readonly period = new BehaviorSubject(injectReturnPeriod() ?? {
     year: this.today.getFullYear(),

@@ -54,6 +54,30 @@
     }
   </section>
 
+  <section class="card leave-card" aria-live="polite">
+    <h2>Congés · {{ leaveYear }}</h2>
+    @let balance = leaveBalance();
+    @if (balance === undefined) {
+      <span>Chargement du solde…</span>
+    } @else if (balance === null) {
+      <span class="error">Solde indisponible.</span>
+    } @else {
+      <span>Disponible · <b>{{ balance.availableDays }} j</b></span>
+      <span>Utilisés · <b>{{ balance.usedDays }} j</b></span>
+    }
+    @let pending = pendingLeaves();
+    @if (pending === undefined) {
+      <span>Chargement des demandes…</span>
+    } @else if (pending === null) {
+      <span class="error">Demandes indisponibles.</span>
+    } @else if (pending > 0) {
+      <span class="status pending">{{ pending }} {{ pending === 1 ? 'demande' : 'demandes' }} en attente</span>
+    } @else {
+      <span>Aucune demande en attente.</span>
+    }
+    <a routerLink="/collaborateur/mes-conges">Mes congés →</a>
+  </section>
+
   @if (cra || result.kind === 'empty') {
     <dl class="indicators">
       <div class="card">

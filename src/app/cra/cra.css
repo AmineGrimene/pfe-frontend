@@ -122,6 +122,9 @@ form { border-top: 1px solid var(--line); }
   .day { min-height: 58px; }
 }
 
+.picks { max-height: 32vh; overflow: auto; padding: 0; }
+[type=radio] { width: auto; }
+
 @media (max-width: 480px) {
   dl { gap: 6px; }
   dt { font-size: 12px; }

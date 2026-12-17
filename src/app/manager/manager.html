@@ -1,6 +1,17 @@
 <div class="page-content">
   <h1>CRA à valider</h1>
   @if (success()) { <p class="card table-message decision-success" role="status">{{ success() }}</p> }
+  @let queueState = queue();
+  @if (conflict()) { <p class="card table-message error" role="alert">{{ conflict() }}</p> }
+  @if (queueState && 'items' in queueState && !queueState.items.length) {
+    <section class="card table-message empty-queue" role="status">
+      <div>
+        <h2>Aucun CRA en attente</h2>
+        <p>Vous êtes à jour. Les nouvelles soumissions apparaîtront ici.</p>
+      </div>
+      <button type="button" (click)="retryQueue()">Actualiser</button>
+    </section>
+  } @else {
   <div class="review-layout">
     <section class="card" aria-labelledby="queue-title">
       <h2 id="queue-title">CRA soumis</h2>
@@ -9,9 +20,11 @@
         <p class="table-message" role="status">Chargement des CRA…</p>
       } @else if ('error' in result) {
         <div class="table-message"><p class="error" role="alert">{{ result.error }}</p><button type="button" (click)="retryQueue()">Réessayer</button></div>
-      } @else if (!result.items.length) {
-        <p class="table-message" role="status">Aucun CRA à valider.</p>
       } @else {
+        <div class="queue-tools">
+          <span>Toutes les périodes · {{ result.items.length }} CRA</span>
+          <button type="button" [disabled]="deciding()" (click)="retryQueue()">Actualiser</button>
+        </div>
         <ul class="queue">
           @for (item of result.items; track item.id) {
             <li>
@@ -25,9 +38,9 @@
       }
     </section>
 
+    @if (selected(); as item) {
     <section class="card" aria-labelledby="detail-title">
       <h2 id="detail-title">Détail du CRA</h2>
-      @if (selected(); as item) {
         <div class="detail-heading">
           <strong>{{ item.firstName }} {{ item.lastName }}</strong>
           <span>{{ period(item.year, item.month) }}</span>
@@ -39,15 +52,13 @@
           <div class="table-message"><p class="error" role="alert">{{ result.error }}</p><button type="button" (click)="select(item)">Réessayer</button></div>
         } @else {
           <p class="detail-status">Statut <strong>{{ statuses[result.cra.status] }}</strong></p>
-          @if (result.cra.status === 'SOUMIS') {
+          @if (result.cra.id === item.id && result.cra.status === 'SOUMIS') {
             <div class="decision-panel">
               @if (decisionError()) { <p class="error" role="alert">{{ decisionError() }}</p> }
-              @if (refreshRequired()) {
-                <button type="button" (click)="refreshAfterConflict(item)">Actualiser les données</button>
-              } @else if (decision() === 'validate') {
+              @if (decision() === 'validate') {
                 <p>Confirmez-vous la validation du CRA de {{ item.firstName }} {{ item.lastName }} pour {{ period(item.year, item.month) }} ?</p>
                 <div class="actions">
-                  <button type="button" class="primary" [disabled]="deciding()" (click)="decide()">
+                  <button type="button" class="primary" [disabled]="!canDecide()" (click)="decide()">
                     {{ deciding() ? 'Validation en cours…' : 'Confirmer la validation' }}
                   </button>
                   <button type="button" [disabled]="deciding()" (click)="cancelDecision()">Annuler</button>
@@ -56,13 +67,13 @@
                 <form (submit)="$event.preventDefault(); decide(reason.value)">
                   <label>Motif du rejet <textarea #reason name="reason" rows="3" required [disabled]="deciding()"></textarea></label>
                   <div class="actions">
-                    <button type="submit" class="primary" [disabled]="deciding()">
+                    <button type="submit" class="primary" [disabled]="!canDecide()">
                       {{ deciding() ? 'Rejet en cours…' : 'Confirmer le rejet' }}
                     </button>
                     <button type="button" [disabled]="deciding()" (click)="cancelDecision()">Annuler</button>
                   </div>
                 </form>
-              } @else {
+              } @else if (canDecide()) {
                 <div class="actions">
                   <button type="button" class="primary" [disabled]="deciding()" (click)="openDecision('validate')">Valider</button>
                   <button type="button" [disabled]="deciding()" (click)="openDecision('reject')">Rejeter</button>
@@ -91,9 +102,8 @@
             </div>
           }
         }
-      } @else {
-        <p class="table-message">Sélectionnez un CRA pour consulter ses déclarations.</p>
-      }
     </section>
+    }
   </div>
+  }
 </div>

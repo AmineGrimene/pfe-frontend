@@ -1,0 +1,54 @@
+﻿<div class="page-content">
+  <header class="page-title">
+    <h1>Soldes de congés</h1>
+    <div class="actions year-picker">
+      <button [disabled]="busy() || year() <= 1" (click)="load(year() - 1)" aria-label="Année précédente">‹</button>
+      <strong>{{ year() }}</strong>
+      <button [disabled]="busy() || year() >= 9999" (click)="load(year() + 1)" aria-label="Année suivante">›</button>
+    </div>
+  </header>
+  @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
+  <section class="card history">
+    <div class="toolbar">
+      <h2>Droits annuels en jours</h2>
+      <input #query type="search" placeholder="Rechercher par prénom ou nom"
+             aria-label="Rechercher par prénom ou nom" (input)="search.set(query.value)">
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Collaborateur</th><th>Attribués</th><th>Utilisés</th><th>Réservés</th><th>Disponibles</th><th>Attribution annuelle</th></tr></thead>
+        <tbody>
+          @for (row of filteredRows(); track row.userId) {
+            @let balance = row.balance;
+            <tr>
+              <td>{{ row.firstName }} {{ row.lastName }}</td>
+              <td data-label="Attribués">{{ balance.allocatedDays }}</td>
+              <td data-label="Utilisés">{{ balance.usedDays }}</td>
+              <td data-label="Réservés">{{ balance.reservedDays }}</td>
+              <td data-label="Disponibles"><strong>{{ balance.availableDays }}</strong></td>
+              <td class="allocation">
+                @if (balance.closed) {
+                  Année clôturée
+                } @else {
+                  <form class="actions" (submit)="$event.preventDefault(); save(row.userId, days.valueAsNumber)">
+                    <input #days type="number" min="0" max="999999999.5" step="0.5" required
+                           [attr.aria-label]="'Jours attribués à ' + row.firstName + ' ' + row.lastName"
+                           [value]="balance.allocatedDays" (input)="saved.set(null)" [disabled]="busy()">
+                    <button class="primary" [disabled]="busy()">Enregistrer</button>
+                  </form>
+                  @if (saved() === row.userId) {
+                    <small role="status">Solde enregistré pour {{ year() }} · {{ balance.allocatedDays }} j</small>
+                  }
+                }
+              </td>
+            </tr>
+          } @empty {
+            @if (!busy() && !error()) { <tr><td colspan="6" role="status">
+              {{ rows().length ? 'Aucun collaborateur ne correspond à votre recherche.' : 'Aucun collaborateur.' }}
+            </td></tr> }
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

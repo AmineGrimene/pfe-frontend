@@ -1,0 +1,39 @@
+.summary, .review, .facts { display: grid; gap: 16px; }
+.summary { grid-template-columns: repeat(3, 1fr); margin: 0 0 24px; }
+.summary div { padding: 20px; }
+dt, small, .request span { color: var(--muted); }
+dd { margin: 6px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.summary dd { font-size: clamp(22px, 2.5vw, 30px); color: var(--accent-dark); }
+.summary div:nth-child(2) dd { color: #965000; }
+.summary div:last-child dd { color: #216842; }
+.fields { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+label { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.reason { margin-top: 16px; }
+textarea { resize: vertical; }
+.reason small { justify-self: end; }
+.actions { flex-wrap: wrap; }
+.notice, .details { background: var(--accent-light); overflow-wrap: anywhere; }
+.notice { padding: 16px; border-radius: 12px; margin: 18px 0 0; }
+.notice p, .details p { margin: 6px 0; }
+.history h2 { padding: 22px 20px 0; }
+.history .details { white-space: normal; }
+[data-status=EN_ATTENTE] { background: #fff1d6; color: #914800; }
+[data-status=APPROUVEE] { background: #e6f5ed; color: #216842; }
+[data-status=REFUSEE] { background: #ffe5e8; color: #ae1830; }
+.review { grid-template-columns: minmax(290px, 1fr) minmax(0, 1.7fr); align-items: start; }
+.review h2 { margin: 0; }
+.request { display: grid; gap: 6px; text-align: left; width: 100%; margin-top: 12px; padding: 14px; color: inherit; }
+.request span { font-size: 14px; font-weight: 400; }
+.request[aria-pressed=true] { border-color: var(--accent); background: var(--accent-light); }
+.facts { margin: 0 0 24px; }
+.facts div { border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+@media (max-width: 1100px) {
+  .review { grid-template-columns: minmax(0, 1fr); }
+  .review .editor { margin-bottom: 0; }
+}
+@media (max-width: 680px) {
+  .fields, .summary { grid-template-columns: minmax(0, 1fr); }
+  .summary { gap: 8px; }
+  .summary div { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px; }
+  .summary dd { margin: 0; font-size: 19px; white-space: nowrap; }
+}

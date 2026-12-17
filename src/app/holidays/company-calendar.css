@@ -1,0 +1,49 @@
+.page-title { margin-bottom: 16px; justify-content: flex-start; gap: 10px 24px; }
+h1 { font-size: clamp(24px, 3vw, 32px); }
+p { margin: 6px 0; line-height: 1.45; }
+header p, .empty p, time, .grid > small { color: var(--muted); }
+.status, .grid .holiday, .empty svg { background: var(--accent-light); color: var(--accent-dark); }
+.layout { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(300px, 1fr); gap: 8px 16px; align-items: start; }
+.actions { flex-wrap: wrap; gap: 6px; }
+.navigation, .table-message { grid-column: 1; }
+.navigation { justify-content: center; }
+.navigation strong { flex: 1; text-align: center; text-transform: capitalize; }
+.navigation button { padding: 0 10px; min-height: 36px; font-size: 13px; }
+.navigation [title] { font-size: 22px; border-color: transparent; }
+.grid { grid-column: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 10px; text-align: center; }
+.grid > small { padding-block: 4px; }
+.grid button { height: 48px; min-width: 0; padding: 3px 6px; text-align: left; color: inherit; border-color: var(--line); font-size: 14px; }
+.grid button small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.grid [aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--accent); }
+[aria-current=date] span { display: inline-block; background: var(--accent); color: white; border-radius: 50%; text-align: center; width: 22px; line-height: 22px; }
+.editor { margin: 0; padding: 18px; min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+h2 { margin: 0; font-size: 18px; }
+.panel { grid-column: 2; grid-row: 1 / 3; }
+.empty { text-align: center; padding-block: 28px; }
+.empty p { max-width: 32ch; margin: 6px auto 0; }
+.empty svg { box-sizing: content-box; padding: 10px; border-radius: 14px; margin-bottom: 8px; }
+label { margin-top: 12px; grid-template-columns: minmax(0, 1fr); }
+.panel button { padding-inline: 9px; }
+.panel .primary { flex: 1; }
+.annual { grid-column: 1 / -1; margin-top: 8px; padding-block: 12px 6px; }
+.annual h2 { margin-bottom: 10px; }
+.row { padding-block: 4px; border-top: 1px solid var(--line); }
+.row button { font-size: 13px; padding: 6px 8px; border-color: transparent; }
+.row .entry { display: flex; gap: 16px; flex: 1; min-width: 0; text-align: left; color: inherit; font-size: 14px; }
+time { flex: none; font-variant-numeric: tabular-nums; font-weight: 400; }
+.success { color: #216842; }
+@media (max-width: 1100px) {
+  .page-content { padding-inline: 16px; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .panel { grid-area: auto; }
+  .empty { padding-block: 16px; }
+}
+@media (max-width: 600px) {
+  .grid { gap: 2px; padding: 5px; }
+  .grid button { height: 44px; text-align: center; padding: 2px; }
+  .navigation { gap: 2px; font-size: 14px; }
+  .navigation button { padding-inline: 6px; min-height: 40px; }
+  .editor { padding: 12px; }
+  .row .entry { flex-basis: 100%; gap: 10px; }
+  .row button { min-height: 40px; }
+}

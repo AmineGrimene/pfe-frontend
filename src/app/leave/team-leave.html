@@ -1,0 +1,61 @@
+﻿<div class="page-content">
+  <header class="page-title">
+    <h1>Demandes de congés</h1>
+  </header>
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  <div class="review">
+    <section class="card editor">
+      <h2>Congés à traiter</h2>
+      @for (item of queue(); track item.id) {
+        <button class="request" type="button" [attr.aria-pressed]="item.id === selected()?.id" [disabled]="busy()" (click)="select(item)">
+          <strong>{{ item.firstName }} {{ item.lastName }}</strong>
+          <span>{{ types[item.leaveType] }} · {{ item.durationType === 'DEMI_JOURNEE' ? 'Demi-journée' : item.dayCount + ' j' }}</span>
+          <span>{{ item.startDate | date:'dd/MM/yyyy' }} – {{ item.endDate | date:'dd/MM/yyyy' }}</span>
+        </button>
+      } @empty {
+        @if (loading()) { <p role="status">Chargement des demandes…</p> }
+        @else if (!error()) { <p>Aucune demande en attente.</p> }
+      }
+    </section>
+    @if (selected(); as item) {
+      <section class="card editor" aria-live="polite">
+        <div class="page-title">
+          <h2>{{ item.firstName }} {{ item.lastName }}</h2>
+          <span class="status" [attr.data-status]="item.status">{{ labels[item.status] }}</span>
+        </div>
+        <dl class="facts">
+          <div><dt>Type de congé</dt><dd>{{ types[item.leaveType] }}</dd></div>
+          <div><dt>Période</dt><dd>Du {{ item.startDate | date:'dd/MM/yyyy' }} au {{ item.endDate | date:'dd/MM/yyyy' }}</dd></div>
+          <div><dt>Durée</dt><dd>{{ item.durationType === 'DEMI_JOURNEE' ? 'Demi-journée' : item.dayCount + ' j' }}</dd></div>
+          <div><dt>Motif</dt><dd>{{ item.comment || 'Aucun motif renseigné' }}</dd></div>
+        </dl>
+        <label>Justification obligatoire en cas de refus
+          <textarea #field rows="3" maxlength="500" [value]="reason()" (input)="reason.set(field.value)"></textarea>
+        </label>
+        <div class="actions form-actions">
+          <button type="button" class="primary" [disabled]="busy()" (click)="decide(true)">Approuver</button>
+          <button type="button" [disabled]="busy() || !reason().trim()" (click)="decide(false)">Refuser</button>
+        </div>
+      </section>
+    }
+  </div>
+  <section class="card history">
+    <h2>Historique de l’équipe</h2>
+    @if (historyState()?.error; as message) { <p class="error" role="alert">{{ message }}</p> }
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Collaborateur</th><th>Type</th><th>Début</th><th>Fin</th><th>Statut</th><th>Justification du refus</th></tr></thead>
+        <tbody>
+          @for (item of historyState()?.items; track item.id) {
+            <tr>
+              <td>{{ item.firstName }} {{ item.lastName }}</td><td>{{ types[item.leaveType] }}</td>
+              <td>{{ item.startDate | date:'dd/MM/yyyy' }}</td><td>{{ item.endDate | date:'dd/MM/yyyy' }}</td>
+              <td><span class="status" [attr.data-status]="item.status">{{ labels[item.status] }}</span></td>
+              <td>{{ item.rejectionReason || '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,13 @@
+.pending-count {
+  margin-left: auto;
+  flex: none;
+  min-width: 21px;
+  padding: 0 5px;
+  border-radius: 20px;
+  background: #c51a34;
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 21px;
+  text-align: center;
+}

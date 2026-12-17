@@ -1,0 +1,17 @@
+.leave-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
+  overflow-wrap: anywhere;
+}
+.leave-card h2 { margin: 0; font-size: 19px; }
+.leave-card a { margin-left: auto; color: var(--accent-dark, #85213c); font-weight: 600; text-underline-offset: 4px; }
+.leave-card b { color: var(--accent-dark, #85213c); font-size: 20px; font-variant-numeric: tabular-nums; }
+.leave-card .pending { color: #914800; background: #fff1d6; }
+@media (max-width: 680px) {
+  .leave-card { gap: 10px 16px; padding: 16px; }
+  .leave-card h2, .leave-card a { width: 100%; }
+}

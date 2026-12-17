@@ -21,6 +21,21 @@
     </div>
   </header>
 
+  <section class="card leave-card" aria-live="polite">
+    <h2>Congés de l’équipe</h2>
+    @let pending = pendingLeaves();
+    @if (pending === undefined) {
+      <span>Chargement des demandes…</span>
+    } @else if (pending === null) {
+      <span class="error">Demandes de congés indisponibles.</span>
+    } @else if (pending === 0) {
+      <span>Aucune demande en attente.</span>
+    } @else {
+      <span><b>{{ pending }}</b> {{ pending === 1 ? 'demande' : 'demandes' }} en attente</span>
+    }
+    <a routerLink="/manager/conges">Voir les demandes →</a>
+  </section>
+
 
   @let result = state();
   @if (result.kind === 'loading') {
@@ -41,7 +56,8 @@
       </div>
       <div class="card pending">
         <dt>CRA à valider</dt><dd>{{ dashboard.craCounts.SOUMIS }}</dd>
-        <a routerLink="/manager/validations">Examiner les soumissions →</a>
+        <small>{{ months[dashboard.month - 1] }} {{ dashboard.year }}</small>
+        <a routerLink="/manager/validations">Voir toutes les soumissions →</a>
       </div>
       <div class="card">
         <dt>CRA rejetés</dt><dd>{{ dashboard.craCounts.REJETE }}</dd>
@@ -83,7 +99,7 @@
     <section class="card panel">
       <h2>Actions prioritaires</h2>
       <div class="tasks">
-        <a routerLink="/manager/validations">À examiner <b>{{ dashboard.craCounts.SOUMIS }}</b></a>
+        <a routerLink="/manager/validations">À examiner sur le mois sélectionné <b>{{ dashboard.craCounts.SOUMIS }}</b></a>
         <span>Sans CRA <b>{{ dashboard.withoutCraCount }}</b></span>
         <a routerLink="/manager/suivi-equipe">Suivi de l’équipe →</a>
       </div>
