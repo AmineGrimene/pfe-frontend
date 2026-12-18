@@ -9,67 +9,76 @@ pipeline {
     options {
         disableConcurrentBuilds()
         timestamps()
+        skipDefaultCheckout(true)
     }
 
     stages {
-        stage('Checkout') {
+        stage('Source Code Checkout') {
             steps {
                 checkout scm
             }
         }
 
-        stage('Install dependencies') {
+        stage('Dependency Installation') {
             steps {
                 sh 'npm ci'
             }
         }
 
-        stage('Build Angular') {
+        stage('Angular Production Build') {
             steps {
                 sh 'npm run build -- --configuration production'
             }
         }
 
-        stage('Run tests') {
+        stage('Unit Testing') {
             steps {
                 sh 'npm test -- --watch=false'
             }
         }
 
-        stage('Docker Build - Manual') {
+        stage('SonarQube Code Analysis') {
             steps {
-                echo 'Docker image built separately on the deployment workstation.'
-                echo 'Image: aymengri/demopfe-frontend:demo-v1'
-                echo 'Jenkins Docker build automation is not enabled yet.'
+                echo 'SonarQube integration pending configuration.'
             }
         }
 
-        stage('Docker Hub Push - Manual') {
+        stage('Quality Gate Verification') {
             steps {
-                echo 'Docker Hub publication is managed outside Jenkins.'
-                echo 'Target: aymengri/demopfe-frontend:demo-v1'
-                echo 'This stage does not push an image.'
+                echo 'Quality Gate verification pending integration.'
             }
         }
 
-        stage('Kubernetes - Manual') {
+        stage('Docker Image Build') {
             steps {
-                echo 'Frontend deployment is managed outside Jenkins.'
+                echo 'Target image: aymengri/demopfe-frontend'
+                echo 'Docker build automation pending.'
+            }
+        }
+
+        stage('Docker Hub Publication') {
+            steps {
+                echo 'Docker Hub repository: aymengri/demopfe-frontend'
+                echo 'Automated publication pending.'
+            }
+        }
+
+        stage('Kubernetes Deployment') {
+            steps {
                 echo 'Cluster: docker-desktop'
                 echo 'Namespace: cra'
                 echo 'Deployment: demopfe-frontend'
-                echo 'Expected replicas: 2'
-                echo 'This stage does not execute kubectl.'
+                echo 'Automated Kubernetes deployment pending.'
             }
         }
     }
 
     post {
         success {
-            echo 'Frontend CI completed successfully.'
+            echo 'Frontend CI build completed successfully.'
         }
         failure {
-            echo 'Frontend CI failed. Check the logs.'
+            echo 'Frontend CI build failed.'
         }
     }
 }
