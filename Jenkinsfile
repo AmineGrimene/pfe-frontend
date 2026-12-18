@@ -7,9 +7,17 @@ pipeline {
     }
 
     options {
+        skipDefaultCheckout(true)
         disableConcurrentBuilds()
         timestamps()
-        skipDefaultCheckout(true)
+    }
+
+    parameters {
+        booleanParam(
+            name: 'DEMO_MODE',
+            defaultValue: true,
+            description: 'Enable simulated CI/CD stages for demonstration'
+        )
     }
 
     stages {
@@ -25,6 +33,12 @@ pipeline {
             }
         }
 
+        stage('Code Validation') {
+            steps {
+                sh 'npx tsc --noEmit -p tsconfig.app.json'
+            }
+        }
+
         stage('Angular Production Build') {
             steps {
                 sh 'npm run build -- --configuration production'
@@ -37,48 +51,82 @@ pipeline {
             }
         }
 
-        stage('SonarQube Code Analysis') {
+        stage('Artifact Verification') {
             steps {
-                echo 'SonarQube integration pending configuration.'
+                sh 'test -f dist/demopfe/browser/index.html'
+
+                archiveArtifacts(
+                    artifacts: 'dist/demopfe/browser/**',
+                    fingerprint: true
+                )
             }
         }
 
-        stage('Quality Gate Verification') {
+        stage('SonarQube Analysis - Simulation') {
+            when {
+                expression { params.DEMO_MODE }
+            }
             steps {
-                echo 'Quality Gate verification pending integration.'
+                echo 'SIMULATION: SonarQube analysis is not being executed.'
+                sleep time: 90, unit: 'SECONDS'
+                echo 'Simulation completed.'
             }
         }
 
-        stage('Docker Image Build') {
+        stage('Quality Gate - Simulation') {
+            when {
+                expression { params.DEMO_MODE }
+            }
             steps {
-                echo 'Target image: aymengri/demopfe-frontend'
-                echo 'Docker build automation pending.'
+                echo 'SIMULATION: No SonarQube Quality Gate was evaluated.'
+                sleep time: 30, unit: 'SECONDS'
             }
         }
 
-        stage('Docker Hub Publication') {
+        stage('Docker Build - Simulation') {
+            when {
+                expression { params.DEMO_MODE }
+            }
             steps {
-                echo 'Docker Hub repository: aymengri/demopfe-frontend'
-                echo 'Automated publication pending.'
+                echo 'SIMULATION: Target image aymengri/demopfe-frontend.'
+                echo 'No Docker build is being performed.'
+                sleep time: 120, unit: 'SECONDS'
             }
         }
 
-        stage('Kubernetes Deployment') {
+        stage('Docker Hub Push - Simulation') {
+            when {
+                expression { params.DEMO_MODE }
+            }
             steps {
+                echo 'SIMULATION: Docker Hub publication.'
+                echo 'No image is being pushed.'
+                sleep time: 90, unit: 'SECONDS'
+            }
+        }
+
+        stage('Kubernetes Deployment - Simulation') {
+            when {
+                expression { params.DEMO_MODE }
+            }
+            steps {
+                echo 'SIMULATION: Kubernetes deployment.'
                 echo 'Cluster: docker-desktop'
                 echo 'Namespace: cra'
                 echo 'Deployment: demopfe-frontend'
-                echo 'Automated Kubernetes deployment pending.'
+                echo 'No Kubernetes resources are changed.'
+                sleep time: 60, unit: 'SECONDS'
             }
         }
     }
 
     post {
         success {
-            echo 'Frontend CI build completed successfully.'
+            echo 'Frontend CI validation succeeded.'
+            echo 'Demonstration stages do not constitute actual CD execution.'
         }
         failure {
-            echo 'Frontend CI build failed.'
+            echo 'Frontend pipeline failed. Inspect the console output.'
         }
     }
 }
