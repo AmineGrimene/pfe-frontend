@@ -33,7 +33,10 @@ pipeline {
                     script {
                         def scannerHome = tool 'SonarQube'
 
-                        withSonarQubeEnv('SonarQube') {
+                        withSonarQubeEnv(
+    installationName: 'SonarQube',
+    credentialsId: 'sonarqube-frontend-token'
+) {
                             sh """
                                 "${scannerHome}/bin/sonar-scanner" \
                                 -Dsonar.projectKey=demopfe-frontend \
