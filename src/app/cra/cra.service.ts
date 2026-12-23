@@ -18,6 +18,18 @@ export interface CraEntry {
 
 export type CraEntryInput = Omit<CraEntry, 'id'>;
 
+export interface CraSuggestion extends Omit<CraEntryInput, 'comment'> {
+  confidence: number | null;
+  comment?: string | null;
+}
+
+interface CraPrefill {
+  year: number;
+  month: number;
+  message: string | null;
+  suggestions: CraSuggestion[];
+}
+
 export type CraBatchInput = Omit<CraEntryInput, 'date'> & { dates: string[] };
 export type CraBatchUpdateInput = Omit<CraEntryInput, 'date'> & { entryIds: number[] };
 
@@ -75,6 +87,14 @@ export class CraService {
     return this.request<CatalogLabel[]>('GET', '/projects/me');
   }
 
+  prefill(year: number, month: number) {
+    return this.request<CraPrefill>('GET', `/cra/${year}/${month}/prefill`);
+  }
+
+  acceptPrefill(year: number, month: number, entries: CraEntryInput[]) {
+    return this.request<CraEntry[]>('POST', `/cra/${year}/${month}/entries/prefill`, entries);
+  }
+
   createEntry(year: number, month: number, input: CraEntryInput) {
     return this.request<CraEntry>('POST', `/cra/${year}/${month}/entries`, input);
   }
@@ -103,7 +123,7 @@ export class CraService {
     });
   }
 
-  private request<T>(method: string, path: string, body?: CraEntryInput | CraBatchInput | CraBatchUpdateInput) {
+  private request<T>(method: string, path: string, body?: CraEntryInput | CraBatchInput | CraBatchUpdateInput | CraEntryInput[]) {
     const token = this.getToken();
     if (!token) return throwError(() => new HttpErrorResponse({ status: 401 }));
 

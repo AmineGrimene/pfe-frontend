@@ -5,11 +5,12 @@ import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, I
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { catchError, distinctUntilChanged, EMPTY, finalize, map, merge, of, startWith, Subject, switchMap, tap, type Observable } from 'rxjs';
+import { catchError, distinctUntilChanged, EMPTY, finalize, map, merge, of, startWith, Subject, switchMap, takeUntil, tap, type Observable } from 'rxjs';
 import { CompanyHolidayService } from '../holidays/company-holiday.service';
 import { CollaboratorLayout } from '../collaborator/collaborator-layout';
 import { ManagerLayout } from '../manager/manager-layout';
 import { CraPdfExport } from './cra-pdf-export';
+import type { CraSuggestion } from './cra.service';
 import { CraService, type ActivityLabel, type ActivityType, type CatalogLabel, type CraEntry, type CraEntryInput, type CraResponse, type CraStatus } from './cra.service';
 
 type CraView =
@@ -22,7 +23,7 @@ type CraView =
   selector: 'app-cra',
   imports: [DatePipe, ReactiveFormsModule, CraPdfExport],
   templateUrl: './cra.html',
-  styleUrls: ['../admin/admin-dashboard.css', '../admin/admin-page.css', './cra.css']
+  styleUrls: ['../admin/admin-dashboard.css', '../admin/admin-page.css', './cra.css', './cra-prefill.css']
 })
 export class Cra implements OnInit {
   private readonly service = inject(CraService);
@@ -51,6 +52,7 @@ export class Cra implements OnInit {
   readonly catalogUnavailable = signal(false);
   readonly activities = signal<{ work: ActivityLabel[]; absences: ActivityLabel[] }>({ work: [], absences: [] });
   readonly assignedProjects = signal<CatalogLabel[]>([]);
+  readonly assignedProjectIds = computed(() => new Set(this.assignedProjects().map(project => project.id)));
   readonly projectsLoading = signal(false);
   readonly projectsError = signal('');
   readonly editor = signal<{ date: string; id: number | null } | null>(null);
@@ -59,6 +61,121 @@ export class Cra implements OnInit {
   readonly saving = signal(false);
   readonly actionError = signal('');
   readonly fractions = [0.25, 0.5, 0.75, 1];
+  readonly suggestions = signal<(CraSuggestion & { selected: boolean })[]>([]);
+  readonly selectedSuggestions = computed(() => this.suggestions().filter(row => row.selected));
+  private readonly cancelGeneration = new Subject<void>();
+  readonly prefillActive = computed(() => this.generating() || this.suggestions().length > 0);
+  readonly suggestionsByDate = computed(() => {
+    const days = new Map<string, (CraSuggestion & { selected: boolean; index: number })[]>();
+    this.suggestions().forEach((row, index) => {
+      const rows = days.get(row.date) ?? [];
+      rows.push({ ...row, index });
+      days.set(row.date, rows);
+    });
+    return days;
+  });
+  readonly generating = signal(false);
+  readonly confirmingPrefill = signal(false);
+  readonly prefillMessage = signal('');
+  readonly prefillError = signal('');
+  readonly prefillActivities = computed(() => [...this.activities().work, ...this.activities().absences]);
+
+  needsProject(id: number): boolean {
+    return this.activityTypes().get(id) === 'TRAVAIL';
+  }
+
+  readonly prefillIssue = computed(() => {
+    const totals = new Map(this.calendar()?.days.map(day => [day.key, day.total]));
+    const declared = new Set(this.calendar()?.days.flatMap(day =>
+      day.entries.map(entry => [day.key, entry.activityId, entry.projectId].join('/'))));
+    for (const row of this.selectedSuggestions()) {
+      const date = row.date;
+      if (!totals.has(date) || date > this.todayKey) return 'Date hors période ou future.';
+      if (!this.activityTypes().has(row.activityId) || !this.fractions.includes(row.fraction)) {
+        return 'Vérifiez l’activité et la fraction du ' + date + '.';
+      }
+      if (this.needsProject(row.activityId) && (!row.projectId || !this.assignedProjectIds().has(row.projectId))) {
+        return 'Choisissez un projet affecté pour le ' + date + '.';
+      }
+      const key = [date, row.activityId, this.needsProject(row.activityId) ? row.projectId : null].join('/');
+      if (declared.has(key)) return 'Activité en double le ' + date + '. Vérifiez le projet et les activités.';
+      declared.add(key);
+      const total = totals.get(date)! + row.fraction;
+      if (total > 1) return 'Le total du ' + date + ' dépasse une journée, déclarations existantes comprises.';
+      totals.set(date, total);
+    }
+    return '';
+  });
+
+  editSuggestion(index: number, change: Partial<Pick<CraSuggestion, 'activityId' | 'projectId' | 'fraction'>> & { selected?: boolean }): void {
+    this.suggestions.update(rows => rows.map((row, i) => i === index ? { ...row, ...change } : row));
+    this.prefillError.set('');
+  }
+
+  cancelPrefill(): void {
+    this.cancelGeneration.next();
+    this.suggestions.set([]);
+    this.prefillError.set('');
+    this.prefillMessage.set('');
+    this.confirmingPrefill.set(false);
+  }
+
+  openPrefill(): void {
+    const period = this.prefillPeriod();
+    if (!period || this.saving() || this.prefillActive()) return;
+    this.closeActions();
+    this.cancelPrefill();
+    this.display.set('calendar');
+    this.generating.set(true);
+    this.loadAssignedProjects();
+    this.service.prefill(period.year, period.month).pipe(
+      takeUntil(this.cancelGeneration), takeUntilDestroyed(this.destroyRef), finalize(() => this.generating.set(false))
+    ).subscribe({
+      next: result => {
+        if (!Array.isArray(result?.suggestions)) {
+          this.prefillError.set(result?.message || 'Réponse de préremplissage inattendue.');
+          return;
+        }
+        if (!result.suggestions.length) {
+          this.prefillMessage.set(result.message || 'Aucune suggestion disponible pour cette période.');
+          return;
+        }
+        const dates = new Set(this.calendar()?.days.map(day => day.key));
+        if (result.suggestions.some(row => !dates.has(row.date))) {
+          this.prefillError.set('Les suggestions ne correspondent pas au mois affiché.');
+          return;
+        }
+        this.suggestions.set(result.suggestions.map(row => ({ ...row, selected: true })));
+        this.selectedDate.set(result.suggestions[0].date);
+      },
+      error: (error: HttpErrorResponse) => this.prefillError.set(error.error?.detail || error.error?.message ||
+        'Impossible de générer les suggestions. Vérifiez votre connexion et réessayez.')
+    });
+  }
+
+  savePrefill(): void {
+    const period = this.prefillPeriod();
+    if (!period || !this.confirmingPrefill() || this.saving()
+      || this.prefillIssue() || !this.selectedSuggestions().length) return;
+    const entries = this.selectedSuggestions().map(({ date, activityId, projectId, fraction, comment }) => ({
+      date, activityId, projectId: this.needsProject(activityId) ? projectId : null, fraction, comment: comment ?? null
+    }));
+    this.saving.set(true);
+    this.prefillError.set('');
+    this.service.acceptPrefill(period.year, period.month, entries).pipe(
+      takeUntilDestroyed(this.destroyRef), finalize(() => this.saving.set(false))
+    ).subscribe({
+      next: () => {
+        this.cancelPrefill();
+        this.selectedDate.set(entries[0].date);
+        this.reload();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.confirmingPrefill.set(false);
+        this.prefillError.set(error.error?.detail || error.error?.message || this.mutationError(error, false));
+      }
+    });
+  }
   readonly entryForm = this.fb.group({
     activityId: this.fb.control<number | null>(null, Validators.required),
     projectId: this.fb.control<number | null>(null),
@@ -87,7 +204,7 @@ export class Cra implements OnInit {
     ))
   ));
 
-  readonly view = toSignal(merge(this.period.valueChanges.pipe(tap(() => this.closeActions())), this.refresh).pipe(
+  readonly view = toSignal(merge(this.period.valueChanges.pipe(tap(() => { this.cancelPrefill(); this.closeActions(); })), this.refresh).pipe(
     startWith(null),
     switchMap(() => {
       if (this.period.invalid) return of<CraView>({ kind: 'invalid' });
@@ -123,6 +240,12 @@ export class Cra implements OnInit {
   readonly canEdit = computed(() => {
     const state = this.view();
     return state.kind === 'ready' && (state.cra.status === 'BROUILLON' || state.cra.status === 'REJETE');
+  });
+
+  readonly prefillPeriod = computed(() => {
+    const state = this.view();
+    if (state.kind === 'empty') return state;
+    return state.kind === 'ready' && this.canEdit() ? state.cra : null;
   });
 
   readonly calendar = computed(() => {
@@ -565,7 +688,13 @@ export class Cra implements OnInit {
     this.period.setValue({ year: Math.floor(index / 12) + 1, month: index % 12 + 1 });
   }
 
+  private readonly dayDetails = viewChild<ElementRef<HTMLElement>>('details');
+
   selectDay(date: string): void {
+    if (this.suggestionsByDate().has(date)) {
+      afterNextRender(() => this.dayDetails()?.nativeElement.scrollIntoView({ block: 'nearest' }),
+        { injector: this.injector });
+    }
     if (this.saving() || this.selectedDay()?.key === date) return;
     this.closeActions();
     this.selectedDate.set(date);

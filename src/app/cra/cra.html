@@ -53,17 +53,62 @@
         </div>
         <div class="view-toggle" role="group" aria-label="Vue du CRA">
           <button type="button" [disabled]="saving()" [attr.aria-pressed]="display() === 'calendar'" (click)="display.set('calendar')">Calendrier</button>
-          <button type="button" [disabled]="saving()" [attr.aria-pressed]="display() === 'list'" (click)="grouped() && closeActions(); display.set('list')">Liste</button>
+          <button type="button" [disabled]="saving() || prefillActive()" [attr.aria-pressed]="display() === 'list'" (click)="grouped() && closeActions(); display.set('list')">Liste</button>
         </div>
         @if (state.kind === 'ready') {
           <app-cra-pdf-export [year]="state.cra.year" [month]="state.cra.month"
                               (sessionExpired)="logout(true)" />
         }
-        @if (canSubmit() && !submissionOpen() && !grouped()) {
+        @if (prefillPeriod()) {
+          <button type="button" (click)="openPrefill()"
+                  [disabled]="saving() || prefillActive() || grouped() || !!editor() || deleteId() !== null || submissionOpen() || catalogLoading() || catalogUnavailable()">
+            Préremplir avec l'IA
+          </button>
+        }
+        @if (!prefillActive() && canSubmit() && !submissionOpen() && !grouped()) {
           <button type="button" class="primary" [disabled]="saving() || !!editor() || deleteId() !== null"
                   (click)="openSubmission()">Soumettre mon CRA</button>
         }
       </div>
+      @if (prefillActive()) {
+        <section class="card ai-summary" aria-labelledby="ai-title">
+          <div class="page-title">
+            <div aria-live="polite">
+              <h2 id="ai-title">✨ Aperçu IA</h2>
+              @if (generating()) {
+                Génération des suggestions…
+              } @else {
+                {{ selectedSuggestions().length }} sur {{ suggestions().length }} sélectionnées · Cliquez sur une journée pour la modifier.
+              }
+            </div>
+            <div class="actions">
+              @if (confirmingPrefill()) {
+                <button type="button" [disabled]="saving()" (click)="confirmingPrefill.set(false)">Retour</button>
+                <button type="button" class="primary" [disabled]="saving()" (click)="savePrefill()">
+                  {{ saving() ? 'Enregistrement…' : 'Confirmer l’enregistrement' }}
+                </button>
+              } @else {
+                <button type="button" (click)="cancelPrefill()">Annuler les suggestions</button>
+                <button type="button" class="primary" (click)="confirmingPrefill.set(true)"
+                        [disabled]="!selectedSuggestions().length || !!prefillIssue() || projectsLoading()">
+                  Enregistrer les suggestions
+                </button>
+              }
+            </div>
+          </div>
+          @if (confirmingPrefill()) {
+            <p role="status">Ajouter les déclarations sélectionnées au CRA sans le soumettre ?</p>
+          } @else if (projectsLoading()) {
+            <p role="status">Chargement des projets…</p>
+          } @else if (projectsError()) {
+            <p class="error">{{ projectsError() }} <button type="button" (click)="loadAssignedProjects()">Réessayer</button></p>
+          } @else if (prefillIssue()) {
+            <p class="error" role="alert">{{ prefillIssue() }}</p>
+          }
+        </section>
+      }
+      @if (prefillMessage()) { <p class="message" role="status">{{ prefillMessage() }}</p> }
+      @if (prefillError()) { <p class="message error" role="alert">{{ prefillError() }}</p> }
       @if (submissionOpen()) {
         <section class="card editor" aria-labelledby="submission-title">
           <h2 id="submission-title">Soumettre le CRA de {{ months[period.controls.month.value - 1] }} {{ period.controls.year.value }} ?</h2>
@@ -112,7 +157,7 @@
               @if (grouped()) {
                 <strong>{{ updating() ? 'Modification groupée' : 'Création groupée' }}</strong>
                 <button type="button" [disabled]="saving()" (click)="closeActions()">Quitter</button>
-              } @else if (canAdd(month.days[0].key) && !editor() && deleteId() === null && !submissionOpen()) {
+              } @else if (!prefillActive() && canAdd(month.days[0].key) && !editor() && deleteId() === null && !submissionOpen()) {
                 <button type="button" class="primary view-toggle" [disabled]="saving() || catalogLoading() || catalogUnavailable()"
                         (click)="startBrush()">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 14 18 3a2 2 0 0 1 3 3L10 16M8 14c-5-1-3 5-6 6 5 2 11-1 8-4Z"/></svg>
@@ -171,6 +216,7 @@
                 <span class="weekday" [attr.title]="weekday" aria-hidden="true">{{ weekday.slice(0, 3) }}</span>
               }
               @for (day of month.days; track day.key; let first = $first) {
+                @let proposed = suggestionsByDate().get(day.key);
                 @let holiday = holidays()?.get(day.key);
                 @let holidayLabel = holiday ? 'Jour férié — ' + holiday : '';
                 @let scale = day.total > 1 ? day.total : 1;
@@ -184,7 +230,7 @@
                         [class.conflict]="grouped() && checked && !!reason" type="button" [style.grid-column-start]="first ? day.column : null"
                         [class.weekend]="day.column >= 6" [class.partial]="day.total > 0 && day.total < 1"
                         [class.complete]="day.total >= 1" [attr.aria-pressed]="checked"
-                        [attr.aria-label]="day.label + (holidayLabel ? ', ' + holidayLabel : '') + (day.total ? ', ' + fraction.format(day.total > 1 ? 1 : day.total) + ' jour déclaré' : ', aucune déclaration') + (reason ? ', ' + reason : '')"
+                        [attr.aria-label]="day.label + (proposed ? ', suggestions IA : ' + proposed.length : '') + (holidayLabel ? ', ' + holidayLabel : '') + (day.total ? ', ' + fraction.format(day.total > 1 ? 1 : day.total) + ' jour déclaré' : ', aucune déclaration') + (reason ? ', ' + reason : '')"
                         [disabled]="saving() || preview() || (updating() && unavailable)" [attr.aria-disabled]="unavailable || null"
                         (click)="activateDay($event, day.key)">
                   <span class="day-number">
@@ -197,6 +243,13 @@
                     }
                   </span>
                   <span class="day-total">{{ day.total ? fraction.format(day.total > 1 ? 1 : day.total) : '—' }}</span>
+                  @for (item of proposed; track item.index) {
+                    <span class="ai-chip" [class.excluded]="!item.selected"
+                          [title]="activityName(item.activityId) + ' · ' + fraction.format(item.fraction) + ' j'">
+                      <span><i aria-hidden="true">✨ </i>{{ activityName(item.activityId) }}</span>
+                      <strong>{{ fraction.format(item.fraction) }} j</strong>
+                    </span>
+                  }
                   <span class="day-bar" aria-hidden="true">
                     <span class="work" [style.width.%]="100 * day.work / scale"></span>
                     <span class="absence" [style.width.%]="100 * day.absence / scale"></span>
@@ -300,7 +353,53 @@
                 @if (holidays()?.get(day.key); as name) {
                   <p class="message comment">◆ Jour férié — {{ name }}</p>
                 }
-                @if (canAdd(day.key) && day.total < 1 && !editor()) {
+                @if (suggestionsByDate().get(day.key); as rows) {
+                  <div class="message ai-details">
+                    <strong>✨ Suggestions IA</strong>
+                    @for (row of rows; track row.index) {
+                      <fieldset class="ai-row" [disabled]="confirmingPrefill() || saving()">
+                        <label class="ai-check">
+                          <input type="checkbox" [checked]="row.selected"
+                                 (change)="editSuggestion(row.index, { selected: !row.selected })">
+                          Inclure cette activité
+                        </label>
+                        <label>Activité
+                          <select [disabled]="!row.selected" (change)="editSuggestion(row.index, { activityId: +activity.value })" #activity>
+                            <option disabled [selected]="!activityNames().has(row.activityId)">À choisir</option>
+                            @for (item of prefillActivities(); track item.id) {
+                              <option [value]="item.id" [selected]="item.id === row.activityId">{{ item.name }}</option>
+                            }
+                          </select>
+                        </label>
+                        <label>Projet
+                          <select [disabled]="!row.selected || !needsProject(row.activityId)" #project
+                                  (change)="editSuggestion(row.index, { projectId: +project.value })">
+                            @if (needsProject(row.activityId)) {
+                              @if (!row.projectId || !assignedProjectIds().has(row.projectId)) {
+                                <option disabled selected>{{ row.projectId ? projectName(row.projectId) : 'À choisir' }}</option>
+                              }
+                              @for (item of assignedProjects(); track item.id) {
+                                <option [value]="item.id" [selected]="item.id === row.projectId">{{ item.name }}</option>
+                              }
+                            } @else {
+                              <option>Sans projet</option>
+                            }
+                          </select>
+                        </label>
+                        <label>Fraction
+                          <select [disabled]="!row.selected" #part (change)="editSuggestion(row.index, { fraction: +part.value })">
+                            <option disabled [selected]="!fractions.includes(row.fraction)">À choisir</option>
+                            @for (value of fractions; track value) {
+                              <option [value]="value" [selected]="value === row.fraction">{{ fraction.format(value) }}</option>
+                            }
+                          </select>
+                        </label>
+                        <small>Score d’habitude historique initial · {{ row.confidence ?? '—' }}</small>
+                      </fieldset>
+                    }
+                  </div>
+                }
+                @if (!prefillActive() && canAdd(day.key) && day.total < 1 && !editor()) {
                   <div class="message">
                     <button type="button" class="primary" [disabled]="saving() || catalogLoading() || catalogUnavailable()"
                             (click)="openEntry()">Nouvelle déclaration</button>
@@ -314,7 +413,7 @@
                         <div class="entry-heading"><strong>{{ activityName(entry.activityId) }}</strong><span>{{ fraction.format(entry.fraction) }} j</span></div>
                         @if (entry.projectId !== null) { <p>{{ projectName(entry.projectId) }}</p> }
                         @if (entry.comment) { <p class="comment">{{ entry.comment }}</p> }
-                        @if (canEdit()) {
+                        @if (!prefillActive() && canEdit()) {
                           @if (deleteId() === entry.id) {
                             <p>Supprimer cette déclaration ?</p>
                             <div class="actions entry-actions">
@@ -334,7 +433,7 @@
                       </li>
                     }
                   </ul>
-                } @else {
+                } @else if (!suggestionsByDate().has(day.key)) {
                   <p class="message">Aucune déclaration pour cette journée.</p>
                 }
               }

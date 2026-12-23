@@ -6,13 +6,14 @@ import { catchError, filter, map, merge, of, startWith, Subject, switchMap, time
 import { ManagerService } from './manager.service';
 import { LeaveService, leaveError } from '../leave/leave.service';
 import { Avatar } from '../avatar';
+import { Chatbot } from '../chatbot/chatbot';
 import { AppFooter } from '../app-footer';
 import { PageNavigation } from '../page-navigation';
 import { AuthService } from '../auth.service';
 
 @Component({
   selector: 'app-manager-layout',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, PageNavigation, AppFooter, Avatar],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, PageNavigation, AppFooter, Avatar, Chatbot],
   templateUrl: './manager-layout.html',
   styleUrls: ['../admin/admin-dashboard.css', '../admin/admin-page.css', './manager-layout.css']
 })
